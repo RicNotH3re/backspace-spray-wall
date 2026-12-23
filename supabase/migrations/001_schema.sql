@@ -393,11 +393,11 @@ begin
   update gym set code = tidy where only_row;
 end $$;
 
-create function climbers() returns table (id uuid, name text, doodle text, is_owner boolean, blocked boolean)
+create function climbers_json() returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   perform need_owner();
-  return query select p.id, p.name, p.doodle, p.is_owner, p.blocked from profiles p;
+  return (select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'doodle', doodle, 'isOwner', is_owner, 'blocked', blocked) order by lower(name)) from profiles);
 end $$;
 
 create function set_blocked(p_climber uuid, p_blocked boolean) returns void
@@ -406,6 +406,92 @@ declare me uuid := need_owner();
 begin
   if p_climber = me then raise exception 'You can’t block yourself.'; end if;
   update profiles set blocked = p_blocked where id = p_climber;
+end $$;
+
+-- Reading ------------------------------------------------------------------
+-- Each of these gives back one JSON document, so nothing is cut off by a row
+-- limit. They run as the person asking, so the policies at the end still apply.
+
+create function wall_json(w walls) returns jsonb language sql stable set search_path = public, pg_temp as $$
+  select jsonb_build_object('id', w.id, 'status', w.status, 'photo', w.photo, 'thumb', w.thumb, 'width', w.width, 'height', w.height,
+    'publishedAt', w.published_at, 'archivedAt', w.archived_at)
+$$;
+
+create function profile_json(p_id uuid) returns jsonb language sql stable set search_path = public, pg_temp as $$
+  select jsonb_build_object('id', id, 'name', name, 'doodle', doodle, 'isOwner', is_owner) from profiles where id = p_id
+$$;
+
+create function climbs_json(p_ids uuid[]) returns jsonb language sql stable set search_path = public, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'wallId', c.wall_id, 'setterId', c.setter_id, 'name', c.name, 'grade', c.grade,
+    'feet', c.feet, 'note', c.note, 'status', c.status, 'createdAt', c.created_at,
+    'holds', (select coalesce(jsonb_agg(jsonb_build_object('holdId', h.hold_id, 'role', h.role)), '[]') from climb_holds h where h.climb_id = c.id)
+  ) order by c.created_at desc, c.id), '[]') from climbs c where c.id = any (p_ids)
+$$;
+
+create function logs_json(p_climbs uuid[], p_climber uuid default null) returns jsonb language sql stable set search_path = public, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'climbId', climb_id, 'climberId', climber_id, 'day', day, 'tries', tries, 'sent', sent) order by day, id), '[]')
+  from logs where climb_id = any (p_climbs) and (p_climber is null or climber_id = p_climber)
+$$;
+
+create function votes_json(p_climbs uuid[]) returns jsonb language sql stable set search_path = public, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('climbId', climb_id, 'climberId', climber_id, 'grade', grade, 'stars', stars)), '[]')
+  from votes where climb_id = any (p_climbs)
+$$;
+
+create function holds_json(p_wall uuid) returns jsonb language sql stable set search_path = public, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'wallId', wall_id, 'outline', outline, 'area', area, 'source', source, 'createdBy', created_by) order by created_at, id), '[]')
+  from holds where wall_id = p_wall
+$$;
+
+-- Everything needed to show one wall. No id means the wall that is up now.
+create function wall_data(p_wall uuid default null) returns jsonb
+language plpgsql stable set search_path = public, pg_temp as $$
+declare w walls; ids uuid[];
+begin
+  if p_wall is null then select * into w from walls where status = 'live';
+  else select * into w from walls where id = p_wall;
+  end if;
+  if w.id is null then return null; end if;
+  select coalesce(array_agg(id), '{}') into ids from climbs where wall_id = w.id;
+  return jsonb_build_object(
+    'wall', wall_json(w), 'holds', holds_json(w.id), 'climbs', climbs_json(ids), 'logs', logs_json(ids), 'votes', votes_json(ids),
+    'profiles', (select coalesce(jsonb_agg(profile_json(p.id)), '[]') from profiles p where p.id in (
+      select setter_id from climbs where wall_id = w.id union select climber_id from logs where climb_id = any (ids)))
+  );
+end $$;
+
+-- One climber, with every climb they set or logged on any wall.
+create function climber_data(p_climber uuid) returns jsonb
+language plpgsql stable set search_path = public, pg_temp as $$
+declare ids uuid[];
+begin
+  if not exists (select 1 from profiles where id = p_climber) then return null; end if;
+  select coalesce(array_agg(id), '{}') into ids from climbs
+    where setter_id = p_climber or id in (select climb_id from logs where climber_id = p_climber);
+  return jsonb_build_object('profile', profile_json(p_climber), 'climbs', climbs_json(ids), 'logs', logs_json(ids, p_climber), 'votes', votes_json(ids));
+end $$;
+
+create function wall_list() returns jsonb language sql stable set search_path = public, pg_temp as $$
+  select coalesce(jsonb_agg(wall_json(w) || jsonb_build_object('climbs', (select count(*) from climbs c where c.wall_id = w.id and c.status = 'up'))
+    order by w.created_at desc), '[]') from walls w
+$$;
+
+create function my_profile() returns jsonb language sql stable set search_path = public, pg_temp as $$
+  select profile_json(auth.uid())
+$$;
+
+-- Everything on the walls, for the owner to keep. Other people's drafts stay theirs.
+create function backup() returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare me uuid := need_owner(); ids uuid[];
+begin
+  select coalesce(array_agg(id), '{}') into ids from climbs where status = 'up' or setter_id = me;
+  return jsonb_build_object(
+    'walls', (select coalesce(jsonb_agg(wall_json(w) order by w.created_at), '[]') from walls w),
+    'holds', (select coalesce(jsonb_agg(h), '[]') from walls w, jsonb_array_elements(holds_json(w.id)) h),
+    'climbs', climbs_json(ids), 'logs', logs_json(ids), 'votes', votes_json(ids),
+    'profiles', (select coalesce(jsonb_agg(profile_json(p.id)), '[]') from profiles p)
+  );
 end $$;
 
 -- Who can read what --------------------------------------------------------
@@ -425,13 +511,16 @@ alter table votes enable row level security;
 
 grant select (id, name, doodle, is_owner, joined_at) on profiles to anon, authenticated;
 grant select on walls, holds, climbs, climb_holds, logs, votes to anon, authenticated;
-grant execute on function is_owner() to anon, authenticated;
+grant execute on function
+  is_owner(), wall_json(walls), profile_json(uuid), climbs_json(uuid[]), logs_json(uuid[], uuid), votes_json(uuid[]), holds_json(uuid),
+  wall_data(uuid), climber_data(uuid), wall_list(), my_profile()
+to anon, authenticated;
 grant execute on function
   join_gym(text, text, text), update_profile(text, text),
   save_climb(uuid, uuid, text, int, text, text, jsonb, boolean, date), delete_climb(uuid), add_hold(uuid, uuid, jsonb, text),
   set_log(uuid, date, int, boolean), set_vote(uuid, int, int),
   create_wall(uuid, text, text, int, int), save_holds(uuid, jsonb, uuid[]), publish_wall(uuid), archive_wall(uuid), delete_wall(uuid),
-  get_gym_code(), set_gym_code(text), climbers(), set_blocked(uuid, boolean)
+  backup(), get_gym_code(), set_gym_code(text), climbers_json(), set_blocked(uuid, boolean)
 to authenticated;
 
 create policy "names and doodles are public" on profiles for select using (true);

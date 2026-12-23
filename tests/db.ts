@@ -1,20 +1,11 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
+import { demoSetup } from '../src/data/demo.ts';
 
 /** A real Postgres engine with the parts of Supabase the rules lean on. */
 export async function openDb() {
   const db = new PGlite();
-  await db.exec(`
-    create role anon nologin; create role authenticated nologin;
-    create schema auth;
-    create table auth.users (id uuid primary key, email text);
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claims', true)::jsonb->>'sub', '')::uuid $$;
-    create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}') $$;
-    grant usage on schema auth, public to anon, authenticated;
-    -- Supabase hands these out by default, so the schema has to take them back.
-    alter default privileges in schema public grant all on tables to anon, authenticated;
-    alter default privileges in schema public grant all on functions to anon, authenticated;
-  `);
+  await db.exec(demoSetup);
   await db.exec(readFileSync(new URL('../supabase/migrations/001_schema.sql', import.meta.url), 'utf8'));
   const reset = () => db.exec(`
     truncate auth.users, public.code_tries, public.profiles, public.walls, public.holds, public.climbs, public.climb_holds, public.logs, public.votes;

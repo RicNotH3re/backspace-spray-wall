@@ -89,9 +89,10 @@ describe('what people can see', () => {
   });
   test('who is blocked is only shown to the owner', async () => {
     await expect(as(jas, 'select blocked from profiles')).rejects.toThrow(/permission denied/);
-    await expect(as(jas, 'select * from climbers()')).rejects.toThrow('Only the owner can do that.');
+    await expect(as(jas, 'select climbers_json()')).rejects.toThrow('Only the owner can do that.');
     await as(owner, 'select set_blocked($1, true)', [jas.id]);
-    expect(await as(owner, 'select name, blocked from climbers() order by name')).toEqual([{ name: 'Sam', blocked: false }, { name: 'jas', blocked: true }, { name: 'wei', blocked: false }].sort((a, b) => (a.name < b.name ? -1 : 1)));
+    const [{ d }] = await as<{ d: { name: string; blocked: boolean }[] }>(owner, 'select climbers_json() as d');
+    expect(d.map((p) => [p.name, p.blocked])).toEqual([['jas', true], ['Sam', false], ['wei', false]]);
   });
   test('nobody can read emails', async () => {
     const cols = await db.query<{ column_name: string }>(`select column_name from information_schema.columns where table_schema = 'public' and table_name = 'profiles'`);
@@ -290,4 +291,71 @@ test('the owner can change the gym code', async () => {
   await as(owner, `select set_gym_code(' sloper ')`);
   expect(await as(owner, 'select get_gym_code() as code')).toEqual([{ code: 'SLOPER' }]);
   await expect(as(owner, `select set_gym_code('abc')`)).rejects.toThrow('Use at least 4 characters.');
+});
+
+describe('reading a wall in one go', () => {
+  const wallData = async (who: Person | null, id: string | null = null) => (await as<{ d: any }>(who, 'select wall_data($1) as d', [id]))[0].d;
+  test('gives the live wall with its climbs, and drafts only to their setter', async () => {
+    await save(jas);
+    await save(jas, { id: uuid(501), name: 'Half done', publish: false });
+    await log(wei, 2, true);
+    await vote(wei, 5, 4);
+    const d = await wallData(null);
+    expect(d.wall).toMatchObject({ id: WALL, status: 'live', photo: `${WALL}/photo.jpg`, width: 2000, height: 1500, archivedAt: null });
+    expect(d.holds).toHaveLength(6);
+    expect(d.holds[0]).toMatchObject({ wallId: WALL, outline: expect.any(Array), area: 100, source: 'ai' });
+    expect(d.climbs).toEqual([expect.objectContaining({ id: CLIMB, wallId: WALL, setterId: jas.id, name: 'Warm Up 2.0', grade: 4, feet: 'follow', note: '', status: 'up', holds: expect.arrayContaining([{ holdId: H[0], role: 'start' }]) })]);
+    expect(d.logs).toEqual([{ id: expect.any(String), climbId: CLIMB, climberId: wei.id, day: '2026-12-23', tries: 2, sent: true }]);
+    expect(d.votes).toEqual([{ climbId: CLIMB, climberId: wei.id, grade: 5, stars: 4 }]);
+    expect(d.profiles.map((p: any) => p.name).sort()).toEqual(['jas', 'wei']);
+    expect((await wallData(jas)).climbs).toHaveLength(2);
+    expect((await wallData(wei)).climbs).toHaveLength(1);
+  });
+  test('is empty when there is no live wall, or it is someone else’s draft', async () => {
+    await makeWall(WALL2, [uuid(401)]);
+    expect(await wallData(jas, WALL2)).toBeNull();
+    expect((await wallData(owner, WALL2)).wall.status).toBe('draft');
+    await as(owner, 'select archive_wall($1)', [WALL]);
+    expect(await wallData(jas)).toBeNull();
+  });
+  test('never drops logs, however many there are', async () => {
+    await save(jas);
+    await db.query(`insert into logs (climb_id, climber_id, day, tries, sent) select $1, $2, date '2020-01-01' + n, 1, true from generate_series(1, 2500) n`, [CLIMB, wei.id]);
+    expect((await wallData(null)).logs).toHaveLength(2500);
+  });
+});
+
+test('a climber’s page covers old walls too', async () => {
+  await save(jas);
+  await log(jas, 1, true);
+  await makeWall(WALL2, [uuid(401), uuid(402)]);
+  await as(owner, 'select publish_wall($1)', [WALL2]);
+  const [{ d }] = await as<{ d: any }>(null, 'select climber_data($1) as d', [jas.id]);
+  expect(d.profile).toEqual({ id: jas.id, name: 'jas', doodle: 'horns', isOwner: false });
+  expect(d.climbs.map((c: any) => c.id)).toEqual([CLIMB]);
+  expect(d.logs).toHaveLength(1);
+  expect((await as<{ d: any }>(null, 'select climber_data($1) as d', [uuid(77)]))[0].d).toBeNull();
+});
+
+test('the list of walls counts climbs that are up', async () => {
+  await save(jas);
+  await save(jas, { id: uuid(501), publish: false });
+  await makeWall(WALL2, [uuid(401)]);
+  const list = async (who: Person | null) => (await as<{ d: any }>(who, 'select wall_list() as d'))[0].d;
+  expect(await list(null)).toEqual([expect.objectContaining({ id: WALL, climbs: 1 })]);
+  expect(await list(owner)).toHaveLength(2);
+});
+
+test('my profile, or nothing before joining', async () => {
+  expect((await as<{ d: any }>(owner, 'select my_profile() as d'))[0].d).toEqual({ id: owner.id, name: 'Sam', doodle: 'frog', isOwner: true });
+  expect((await as<{ d: any }>(stranger, 'select my_profile() as d'))[0].d).toBeNull();
+});
+
+test('a backup has everything on the walls and no emails, for the owner only', async () => {
+  await save(jas);
+  await log(wei);
+  const [{ d }] = await as<{ d: any }>(owner, 'select backup() as d');
+  expect([d.walls.length, d.holds.length, d.climbs.length, d.logs.length, d.profiles.length]).toEqual([1, 6, 1, 1, 3]);
+  expect(JSON.stringify(d)).not.toContain('@');
+  await expect(as(jas, 'select backup()')).rejects.toThrow('Only the owner can do that.');
 });

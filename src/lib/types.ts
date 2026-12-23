@@ -64,5 +64,4 @@ export interface Profile {
   name: string;
   doodle: string;
   isOwner: boolean;
-  blocked: boolean;
 }
