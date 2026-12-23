@@ -27,7 +27,8 @@ export default defineConfig(({ mode }) => ({
           // A wall photo never changes once it is up.
           urlPattern: ({ url }) => url.pathname.includes('/storage/v1/object/public/walls/'),
           handler: 'CacheFirst',
-          options: { cacheName: 'wall-photos', expiration: { maxEntries: 40 }, cacheableResponse: { statuses: [0, 200] } },
+          // Asked for openly, or a kept photo could be shown but not read into a backup or the hold finder.
+          options: { cacheName: 'wall-photos', fetchOptions: { mode: 'cors', credentials: 'omit' }, expiration: { maxEntries: 40 }, cacheableResponse: { statuses: [200] } },
         }],
       },
     }),

@@ -23,12 +23,13 @@ export const messageOf = (e: unknown) => (e instanceof ApiError ? e.message : 'S
 
 const KEPT = 'live-wall';
 const BACK = 'join-back';
-const kept = (): WallData | null => { try { return JSON.parse(localStorage.getItem(KEPT) ?? 'null'); } catch { return null; } };
-const keep = (d: WallData | null) => { try { if (d) localStorage.setItem(KEPT, JSON.stringify(d)); else localStorage.removeItem(KEPT); } catch { /* full or blocked: only costs a slower start */ } };
+const ME = 'me';
+const kept = <T,>(key: string): T | null => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
+const keep = (key: string, value: unknown) => { try { if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key); } catch { /* full or blocked: only costs a slower start */ } };
 
 export function AppProvider({ api, children }: { api: Api; children: React.ReactNode }) {
-  const [session, setSession] = useState<Session | undefined>(undefined);
-  const [walls, setWalls] = useState<Record<string, WallState>>(() => ({ live: { data: kept(), loading: true, error: null } }));
+  const [session, setSession] = useState<Session | undefined>(() => kept<Session>(ME) ?? undefined);
+  const [walls, setWalls] = useState<Record<string, WallState>>(() => ({ live: { data: kept<WallData>(KEPT), loading: true, error: null } }));
   const asked = useRef<Record<string, number>>({});
 
   const loadWall = useCallback(async (key: string) => {
@@ -40,7 +41,7 @@ export function AppProvider({ api, children }: { api: Api; children: React.React
     set((old) => ({ ...old, loading: true }));
     try {
       const data = await api.loadWall(key);
-      if (key === 'live' && asked.current[key] === turn) keep(data);
+      if (key === 'live' && asked.current[key] === turn) keep(KEPT, data);
       set(() => ({ data, loading: false, error: null }));
     } catch (e) {
       set((old) => ({ ...old, loading: false, error: messageOf(e) }));
@@ -48,7 +49,14 @@ export function AppProvider({ api, children }: { api: Api; children: React.React
   }, [api]);
 
   const refreshSession = useCallback(async () => {
-    setSession(await api.session().catch(() => null));
+    try {
+      const now = await api.session();
+      keep(ME, now);
+      setSession(now);
+    } catch {
+      // No signal is not the same as signed out, so whoever it was stays.
+      setSession((old) => old ?? null);
+    }
   }, [api]);
 
   useEffect(() => {
@@ -100,16 +108,17 @@ export function useClimb(id: string) {
   return { data: wall.data, climb, reload: wall.reload, gone: gone || (!!key && !wall.loading && !wall.error && !climb), error: error ?? (climb ? null : wall.error) };
 }
 
-/** Gives back true for someone who has joined. Anyone else is sent to join, then back here. */
+/** Gives back true for someone who has joined. Anyone else is sent to join, then back here.
+ * `instead` takes this page out of the way, for pages a visitor can't use at all. */
 export function useNeedAccount() {
   const { session } = useApp();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  return useCallback((to: string = pathname + search) => {
+  return useCallback((to: string = pathname + search, instead = false) => {
     if (session?.profile) return true;
     if (session === undefined) return false; // still finding out who this is
     rememberBack(to);
-    navigate('/join');
+    navigate('/join', { replace: instead });
     return false;
   }, [session, navigate, pathname, search]);
 }

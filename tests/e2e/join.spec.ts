@@ -24,3 +24,11 @@ test('joining needs a name', async ({ page }) => {
   await page.getByRole('button', { name: 'Join' }).click();
   await expect(page.getByRole('alert')).toHaveText('Add a name first.');
 });
+
+test('a visitor sent to join from Set can go back to the climbs', async ({ page }) => {
+  await open(page);
+  await page.getByRole('link', { name: 'Set a climb' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('link', { name: /Rail Fail/ })).toBeVisible();
+});

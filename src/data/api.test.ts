@@ -92,5 +92,6 @@ describe('what a climber reads when something fails', () => {
     expect(readable({ code: '', message: 'TypeError: Load failed' }).message).toBe('No signal. Nothing was lost, try again.');
   });
   test('an expired sign-in', () => expect(readable({ code: 'PGRST301', message: 'JWT expired' }).message).toBe('You were signed out. Sign in and try again.'));
+  test('signed out without noticing', () => expect(readable({ code: '42501', message: 'permission denied for function set_log' }).message).toBe('You were signed out. Sign in and try again.'));
   test('anything else never shows its insides', () => expect(readable({ code: '23505', message: 'duplicate key value violates "secret"' }).message).toBe('Something went wrong. Try again.'));
 });

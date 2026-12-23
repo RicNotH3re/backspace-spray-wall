@@ -4,7 +4,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/built',
   timeout: 30_000,
+  workers: 1,
   reporter: 'list',
   use: { baseURL: 'http://localhost:5300/site/', viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 },
-  webServer: { command: 'node tests/built/serve.mjs dist 5300', url: 'http://localhost:5300/site/', reuseExistingServer: true },
+  webServer: { command: 'node tests/built/serve.mjs dist-test 5300 5301', url: 'http://localhost:5300/site/', reuseExistingServer: false },
 });

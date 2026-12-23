@@ -82,7 +82,11 @@ function addHelpers(demo: Demo, api: Api, live: string, ids: () => string[]) {
   const ask: Record<string, (...args: any[]) => unknown> = {
     offline: (off: boolean) => { demo.rpc = off ? async () => { throw new TypeError('Failed to fetch'); } : rpc; },
     signInAs: (name: string) => demo.signInAs(`${name}@example.com`),
-    bareSpot: () => onScreen(BARE),
+    /** Answers as slowly as a phone at the gym. */
+    slow: (ms: number) => { demo.rpc = async (what, args) => { await new Promise((done) => setTimeout(done, ms)); return rpc(what, args); }; },
+    /** Makes one database function lose signal after it has worked a few times. */
+    failAfter: (name: string, times: number) => { let left = times; demo.rpc = async (what, args) => { if (what === name && left-- <= 0) throw new TypeError('Failed to fetch'); return rpc(what, args); }; },
+    bareSpot: (second = false) => onScreen(second ? [330, 330] : BARE),
     picked: () => picks().map((id) => ids().indexOf(id)).sort((a, b) => a - b),
     drawnHolds: async () => (await api.loadWall(live))!.holds.filter((h) => h.source === 'drawn').length,
     logs: async (climb: string) => { const d = (await api.loadWall(live))!; const id = d.climbs.find((c) => c.name === climb)?.id; return d.logs.filter((l) => l.climbId === id).map((l) => ({ who: d.profiles.find((p) => p.id === l.climberId)?.name, tries: l.tries, sent: l.sent })); },

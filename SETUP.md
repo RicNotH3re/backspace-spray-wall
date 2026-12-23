@@ -8,14 +8,14 @@ Keep a note open as you go. You will collect two things for step 4: the **Projec
 
 1. Go to [supabase.com](https://supabase.com) and sign up. "Continue with GitHub" is quickest.
 2. Click **New project**. Name it `backspace`. Let it make a database password, and save that somewhere safe.
-3. Pick the region closest to the gym. Click **Create new project** and wait until it is ready.
+3. Pick the region closest to the gym and leave the other options as they are. Click **Create new project** and wait until it is ready.
 4. In the left menu, open **SQL Editor**.
-5. Open [`supabase/migrations/001_schema.sql`](supabase/migrations/001_schema.sql) here on GitHub, press the copy button, paste it into the editor, and click **Run**. It should say "Success. No rows returned".
+5. Open [`supabase/migrations/001_schema.sql`](supabase/migrations/001_schema.sql) here on GitHub, press the copy button, paste it into the editor, and click **Run**. If it shows a warning first, confirm that you want to run it: the file turns on its own protection at the end. It should say "Success. No rows returned".
 6. Do the same with [`supabase/migrations/002_storage.sql`](supabase/migrations/002_storage.sql).
 7. Clear the editor, paste this, change both values, and click **Run**. The email must be the Google account you will sign in with. That account becomes the owner.
 
    ```sql
-   update gym set owner_email = 'you@gmail.com', code = 'YOURCODE';
+   update gym set owner_email = 'you@gmail.com', code = 'YOURCODE' where only_row;
    ```
 
 8. Open **Project Settings**, then **API Keys**. Copy the **Publishable key**. It starts with `sb_publishable_`. Never copy a secret key anywhere.
@@ -29,7 +29,8 @@ Keep a note open as you go. You will collect two things for step 4: the **Projec
 4. Open [Clients](https://console.cloud.google.com/auth/clients), click **Create client**, and choose **Web application**.
 5. Under **Authorized redirect URIs**, add the Callback URL from Supabase. Click **Create**.
 6. Copy the **Client ID** and **Client secret** into the Supabase tab. Turn the provider on and click **Save**.
-7. Back in Google, open [Audience](https://console.cloud.google.com/auth/audience) and click **Publish app**. Without this, only people you add by hand can sign in.
+7. Still in Supabase's list of providers, open **Email**, turn it off, and save. The site only uses Google.
+8. Back in Google, open [Audience](https://console.cloud.google.com/auth/audience) and click **Publish app**. Without this, only people you add by hand can sign in.
 
 ## 3. Tell Supabase where the site lives
 
@@ -60,4 +61,10 @@ GitHub hosts sites for free only from public repositories. Making this one publi
 
 - **Before every reset**, open Wall settings and tap **Download backup**.
 - **If the site can't load the wall** after a quiet spell, open Supabase. If the project says it is paused, click **Restore**. Nothing is lost.
+- **If you don't see Wall settings on your own page**, the email in step 1 didn't match your Google account. Run this in the SQL Editor with the right email, then reload the site:
+
+  ```sql
+  update profiles set is_owner = true where id = (select id from auth.users where email = 'you@gmail.com');
+  ```
+
 - **GitHub pauses scheduled jobs** in a repository with no changes for 60 days and emails you about it. That job is what keeps the database awake, so click the link in the email to turn it back on.

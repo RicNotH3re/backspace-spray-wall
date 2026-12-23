@@ -1,43 +1,27 @@
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-const WALL = '00000000-0000-4000-8000-000000000001', HOLD = (n: number) => `00000000-0000-4000-8000-0000000001${n}0`;
-const square = (x: number, y: number) => [[x, y], [x + 60, y], [x + 60, y + 60], [x, y + 60]];
-const wall = { id: WALL, status: 'live', photo: `${WALL}/photo.jpg`, thumb: `${WALL}/thumb.jpg`, width: 800, height: 900, publishedAt: '2026-12-23T00:00:00Z', archivedAt: null };
-const data = {
-  wall, holds: [1, 2].map((n) => ({ id: HOLD(n), wallId: WALL, outline: square(300, n * 300), area: 3600, source: 'ai', createdBy: null })),
-  climbs: [{ id: '00000000-0000-4000-8000-000000000009', wallId: WALL, setterId: 'o', name: 'Built Different', grade: 5, feet: 'follow', note: '', status: 'up', createdAt: '2026-12-23T00:00:00Z', holds: [{ holdId: HOLD(2), role: 'start' }, { holdId: HOLD(1), role: 'top' }] }],
-  logs: [], votes: [], profiles: [{ id: 'o', name: 'Sam', doodle: 'frog', isOwner: true }],
-};
-const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=', 'base64');
+const SUPABASE = 'http://localhost:5301';
+type Asked = { path: string; body?: unknown; key?: string };
+const asked = async (page: Page) => (await (await page.request.get(`${SUPABASE}/asked`)).json()) as Asked[];
 
-/** Answers like Supabase would, and notes how the site asked. */
-async function supabase(context: BrowserContext) {
-  const asked: { path: string; body: unknown; key?: string }[] = [];
-  await context.route('https://example.supabase.co/**', async (route) => {
-    const req = route.request(), path = new URL(req.url()).pathname;
-    if (path.startsWith('/storage/')) return route.fulfill({ body: JPEG, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' } });
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
-    asked.push({ path, body: req.postDataJSON(), key: req.headers().apikey });
-    return route.fulfill({ json: path.endsWith('/wall_data') ? data : null, headers: { 'access-control-allow-origin': '*' } });
-  });
-  return asked;
+/** Opens the site and waits until its files are kept on the phone and used from there. */
+async function openKept(page: Page) {
+  await page.goto('./');
+  await expect(page.getByRole('link', { name: /Built Different/ })).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload();
+  expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await expect(page.getByRole('link', { name: /Built Different/ })).toBeVisible();
 }
 
 test('shows the wall from Supabase, then opens again with no signal', async ({ page, context }) => {
-  const asked = await supabase(context);
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(String(e)));
   await page.goto('./');
   await expect(page.getByRole('link', { name: /Built Different/ })).toContainText('V5');
-  expect(asked.find((a) => a.path === '/rest/v1/rpc/wall_data')).toMatchObject({ body: { p_wall: null }, key: 'sb_publishable_test' });
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  await page.waitForFunction(() => caches.keys().then((k) => k.some((n) => n.includes('precache'))));
-  await page.waitForTimeout(500);
-  await page.reload();
-  await expect(page.getByRole('link', { name: /Built Different/ })).toBeVisible();
-
+  expect((await asked(page)).find((a) => a.path === '/rest/v1/rpc/wall_data')).toMatchObject({ body: { p_wall: null }, key: 'sb_publishable_test' });
+  await openKept(page);
   await context.setOffline(true);
-  await context.unroute('https://example.supabase.co/**');
   await page.reload();
   await expect(page.getByRole('img', { name: 'Backspace spray wall' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveText('No signal. This is what was loaded last.');
@@ -45,20 +29,40 @@ test('shows the wall from Supabase, then opens again with no signal', async ({ p
   expect(problems).toEqual([]);
 });
 
-test('signing in goes to Google through Supabase and asks to come back here', async ({ page, context }) => {
-  await supabase(context);
-  let went = '';
-  await context.route('https://example.supabase.co/auth/v1/authorize**', (route) => { went = route.request().url(); return route.fulfill({ body: 'google' }); });
+test('someone signed in stays signed in with no signal', async ({ page, context }) => {
+  await page.addInitScript(() => localStorage.setItem('sb-localhost-auth-token', JSON.stringify({ access_token: 'jas-token', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'j' } })));
+  await openKept(page);
+  await expect(page.getByRole('link', { name: 'Your page' }).locator('img')).toHaveAttribute('src', /bat/);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Your page' }).locator('img')).toHaveAttribute('src', /bat/);
+  await page.getByRole('link', { name: /Built Different/ }).click();
+  await page.getByRole('button', { name: 'Sent it' }).click();
+  await expect(page.getByRole('dialog', { name: 'Log a send' })).toBeVisible();
+});
+
+test('a wall photo kept on the phone can still go into a backup or the hold finder', async ({ page }) => {
+  await openKept(page);
+  const photo = `${SUPABASE}/storage/v1/object/public/walls/00000000-0000-4000-8000-000000000001/photo.jpg`;
+  await page.evaluate((src) => new Promise((done) => { const i = new Image(); i.onload = done; i.onerror = done; i.src = src; }), photo);
+  await page.waitForFunction(async () => (await (await caches.open('wall-photos')).keys()).length > 0);
+  expect(await page.evaluate((src) => fetch(src).then((r) => r.status, (e) => String(e)), photo)).toBe(200);
+});
+
+test('signing in goes to Google through Supabase and asks to come back here', async ({ page }) => {
   await page.goto('./#/join');
+  await asked(page);
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
-  await expect.poll(() => went).toContain('provider=google');
-  const url = new URL(went);
+  await expect(page.getByText('google')).toBeVisible();
+  const url = new URL(page.url());
+  expect(url.pathname).toBe('/auth/v1/authorize');
+  expect(url.searchParams.get('provider')).toBe('google');
   expect(url.searchParams.get('redirect_to')).toBe('http://localhost:5300/site/');
   expect(url.searchParams.get('code_challenge')).toBeTruthy();
 });
 
-test('the hand font, doodles and home screen files are all there', async ({ page, context, request }) => {
-  await supabase(context);
+test('the hand font, doodles and home screen files are all there', async ({ page, request }) => {
   const missing: string[] = [];
   page.on('response', (r) => { if (r.status() === 404) missing.push(r.url()); });
   await page.goto('./');

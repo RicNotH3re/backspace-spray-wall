@@ -41,6 +41,8 @@ function Editor({ data, reload }: { data: WallData; reload(): Promise<void> }) {
   const [undo, setUndo] = useState<Undo[]>([]);
   const [up, setUp] = useState(false);
   const busy = useRef(false);
+  /** Taps come faster than the finder and the database answer, so they wait in line. */
+  const line = useRef<Promise<unknown>>(Promise.resolve());
   const detector = useRef<Promise<Detector> | null>(null);
 
   const openDetector = () => {
@@ -55,7 +57,6 @@ function Editor({ data, reload }: { data: WallData; reload(): Promise<void> }) {
 
   /** Saves an edit, then remembers how to take it back. */
   const edit = async (put: HoldChange[], remove: string[], back: Undo | null) => {
-    if (busy.current) return false;
     busy.current = true;
     setProblem(null);
     try {
@@ -104,6 +105,9 @@ function Editor({ data, reload }: { data: WallData; reload(): Promise<void> }) {
     if (hit) { setPicked(hit.id === picked ? null : hit.id); setNote(null); return; }
     if (picked) { setPicked(null); return; }
     setNote('Looking for a hold there');
+    line.current = line.current.then(() => outlineMissed(at));
+  };
+  const outlineMissed = async (at: Point) => {
     try {
       const outline = await (await openDetector()).outlineAt([Math.round(at[0]), Math.round(at[1])]);
       if (!outline) setNote('Can’t make out a hold there. Draw it instead.');
@@ -115,17 +119,18 @@ function Editor({ data, reload }: { data: WallData; reload(): Promise<void> }) {
   };
   const stopDrawing = () => { setDrawing(false); setDrawn(null); setNote(null); };
   const useDrawn = async () => {
-    if (!drawn) return;
+    if (!drawn || busy.current) return;
     const ok = hold
       ? await edit([{ id: hold.id, outline: drawn, source: 'drawn' }], [], { put: [hold], remove: [] })
       : await add([drawn], 'drawn');
     if (ok) { stopDrawing(); setPicked(null); }
   };
-  const remove = async () => { if (hold && (await edit([], [hold.id], { put: [hold], remove: [] }))) setPicked(null); };
-  const takeBack = () => { const last = undo.at(-1); if (last) { setPicked(null); setNote(null); edit(last.put, last.remove, null); } };
+  const remove = async () => { if (hold && !busy.current && (await edit([], [hold.id], { put: [hold], remove: [] }))) setPicked(null); };
+  const takeBack = () => { const last = undo.at(-1); if (last && !busy.current) { setPicked(null); setNote(null); edit(last.put, last.remove, null); } };
 
   const publish = async () => {
     if (busy.current) return;
+    await line.current;
     const current = await api.loadWall('live').catch(() => walls.live.data);
     const climbs = current?.climbs.filter((c) => c.status === 'up').length ?? 0;
     if (current && !confirm(`This archives the current wall and its ${plural(climbs, 'climb')}. People can still look, not log. Go ahead?`)) return;

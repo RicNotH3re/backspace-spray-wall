@@ -3,7 +3,7 @@ import type { Point } from '../lib/types.ts';
 import type { Answer, Ask } from './worker.ts';
 
 export interface Detector {
-  /** Finds every hold. Takes about a minute on a computer. */
+  /** Finds every hold. Takes a few minutes on a computer. */
   find(progress: (done: number, total: number) => void): Promise<Point[][]>;
   /** Outlines the hold at a spot, or gives back null. */
   outlineAt(at: Point): Promise<Point[] | null>;

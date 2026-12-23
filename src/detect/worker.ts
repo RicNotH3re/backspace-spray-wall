@@ -26,7 +26,11 @@ async function run<T>(job: (e: Engine) => Promise<T>): Promise<T> {
   }
 }
 
-onmessage = async ({ data: ask }: MessageEvent<Ask>) => {
+/** One job at a time: a model can't look at two things at once. */
+let line: Promise<void> = Promise.resolve();
+onmessage = ({ data }: MessageEvent<Ask>) => { line = line.then(() => work(data)); };
+
+async function work(ask: Ask): Promise<void> {
   const { id } = ask;
   try {
     if (ask.do === 'open') {
@@ -47,4 +51,4 @@ onmessage = async ({ data: ask }: MessageEvent<Ask>) => {
   } catch (e) {
     answer({ id, failed: String(e) });
   }
-};
+}

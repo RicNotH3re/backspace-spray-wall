@@ -12,7 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: curl --fail --silent --show-error --retry 3 --output /dev/null -X POST "$URL/rest/v1/rpc/wall_list" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'
+      - run: |
+          curl --fail --silent --show-error --retry 3 --output /dev/null -X POST "$URL/rest/v1/rpc/wall_list" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'
         env:
           URL: ${{ vars.VITE_SUPABASE_URL }}
           KEY: ${{ vars.VITE_SUPABASE_KEY }}

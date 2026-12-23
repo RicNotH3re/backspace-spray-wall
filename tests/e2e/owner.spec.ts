@@ -91,6 +91,28 @@ test('a backup can be loaded as a new wall with its climbs', async ({ page }) =>
   await expect(page.getByRole('link', { name: /Rail Fail/ })).toContainText('Set by Sam, no sends yet');
 });
 
+test('missed holds tapped quickly one after another are all kept', async ({ page }) => {
+  await open(page, '/settings', 'owner');
+  await page.getByRole('link', { name: 'Fix holds' }).click();
+  await expect(page.getByText('13 holds')).toBeVisible();
+  await ask(page, 'slow', 400);
+  const spots = [await ask(page, 'bareSpot'), await ask(page, 'bareSpot', true)] as [number, number][];
+  for (const spot of spots) await page.touchscreen.tap(...spot);
+  await expect(page.getByText('15 holds')).toBeVisible();
+});
+
+test('a wall file that only half loads leaves nothing behind', async ({ page }) => {
+  await open(page, '/settings', 'owner');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download backup' }).click()]);
+  await ask(page, 'failAfter', 'save_climb', 2);
+  await page.getByLabel('Load a wall file').setInputFiles(await download.path());
+  await expect(page.getByRole('alert')).toHaveText('No signal. Nothing was lost, try again.');
+  await page.getByRole('link', { name: 'Back' }).click();
+  await page.getByRole('link', { name: 'Wall settings' }).click();
+  await expect(page.getByText('Up now')).toBeVisible();
+  await expect(page.getByText('Not finished')).toHaveCount(0);
+});
+
 test('gym code, QR code and blocking', async ({ page }) => {
   await open(page, '/settings', 'owner');
   await expect(page.getByLabel('Gym code')).toHaveValue('CRIMP');

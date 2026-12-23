@@ -34,7 +34,7 @@ function NewClimb() {
   const { session } = useApp();
   const needAccount = useNeedAccount();
   const { data, loading, error } = useWall('live');
-  useEffect(() => { if (session !== undefined) needAccount(); }, [session, needAccount]);
+  useEffect(() => { if (session !== undefined) needAccount(undefined, true); }, [session, needAccount]);
   if (!session?.profile) return <main className="page" />;
   if (!data) return <Waiting text={error ?? (loading ? 'Loading the wall' : 'No wall is up yet.')} />;
   return <Setter key={data.wall.id} data={data} />;
@@ -44,7 +44,7 @@ function EditClimb({ id }: { id: string }) {
   const { session } = useApp();
   const needAccount = useNeedAccount();
   const { data, climb, gone, error } = useClimb(id);
-  useEffect(() => { if (session !== undefined) needAccount(); }, [session, needAccount]);
+  useEffect(() => { if (session !== undefined) needAccount(undefined, true); }, [session, needAccount]);
   if (!session?.profile) return <main className="page" />;
   if (!data || !climb) return <Waiting text={error ?? (gone ? 'That climb is gone.' : 'Loading the climb')} />;
   if (climb.setterId !== session.profile.id && !session.profile.isOwner) return <Waiting text="Only the setter can change this climb." />;

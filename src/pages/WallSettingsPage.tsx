@@ -56,9 +56,15 @@ function WallSettings() {
   const loadFile = (file: File | undefined) => file && run('Loading the wall file', async () => {
     const f = await readWallFile(file);
     const id = await api.createWall(f.photo, f.thumb, f.width, f.height);
-    await api.saveHolds(id, f.holds, []);
-    // Newest first in the file, so loaded from the back to keep the same order.
-    for (const c of [...f.climbs].reverse()) await api.saveClimb({ ...c, id: crypto.randomUUID(), wallId: id, publish: true });
+    try {
+      await api.saveHolds(id, f.holds, []);
+      // Newest first in the file, so loaded from the back to keep the same order.
+      for (const c of [...f.climbs].reverse()) await api.saveClimb({ ...c, id: crypto.randomUUID(), wallId: id, publish: true });
+    } catch (e) {
+      // Half a wall is worse than none: it could go up with climbs missing.
+      await api.deleteWall(id).catch(() => {});
+      throw e;
+    }
     navigate(`/settings/holds/${id}`);
   });
 

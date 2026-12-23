@@ -8,7 +8,8 @@ export function readable(error: unknown): ApiError {
   const { code = '', message = '' } = (error ?? {}) as { code?: string; message?: string };
   if (code === 'P0001') return new ApiError(message);
   if (/failed to fetch|load failed|networkerror|fetch failed|aborted|timed? ?out/i.test(message)) return new ApiError('No signal. Nothing was lost, try again.');
-  if (code === 'PGRST301' || /jwt|refresh token/i.test(message)) return new ApiError('You were signed out. Sign in and try again.');
+  // 42501: only visitors are refused outright, so the sign-in has run out.
+  if (code === 'PGRST301' || code === '42501' || /jwt|refresh token/i.test(message)) return new ApiError('You were signed out. Sign in and try again.');
   return new ApiError('Something went wrong. Try again.');
 }
 

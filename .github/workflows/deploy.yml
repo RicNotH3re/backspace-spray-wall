@@ -21,10 +21,6 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
-      - run: npm run build
-        env:
-          VITE_SUPABASE_URL: https://example.supabase.co
-          VITE_SUPABASE_KEY: sb_publishable_test
       - run: npm run e2e:built
   publish:
     # Runs once the site is set up. See SETUP.md, step 4.

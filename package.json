@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test",
-    "e2e:built": "playwright test -c playwright.built.config.ts"
+    "e2e:built": "VITE_SUPABASE_URL=http://localhost:5301 VITE_SUPABASE_KEY=sb_publishable_test vite build --outDir dist-test --logLevel warn && playwright test -c playwright.built.config.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
