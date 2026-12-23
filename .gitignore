@@ -6,3 +6,4 @@ private/
 test-results
 playwright-report
 *.local
+.superpowers/
