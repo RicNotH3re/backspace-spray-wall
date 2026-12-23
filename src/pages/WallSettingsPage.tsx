@@ -101,7 +101,7 @@ function WallSettings() {
         <Link className="big" to="/settings/add">Add a new wall</Link>
         <label className="big is-line pick-file">Load a wall file<input type="file" accept=".zip,application/zip" aria-label="Load a wall file" onChange={(e) => { loadFile(e.target.files?.[0]); e.target.value = ''; }} /></label>
         <button className="big is-line" onClick={backup}>Download backup</button>
-        <p className="quiet">Make a backup before every reset. It holds every wall, climb and send, and can be loaded back in.</p>
+        <p className="quiet">Make a backup before every reset. It holds every wall, climb and send. Loading it brings back the wall and its climbs, not the sends.</p>
       </section>
 
       <form className="stack" onSubmit={(e) => { e.preventDefault(); run('Saving the code', async () => { await api.setGymCode(code); setCode(await api.gymCode()); }); }}>
