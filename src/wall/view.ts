@@ -16,9 +16,16 @@ const MAX_SCALE = 3;
 
 export const toWall = (v: View, [sx, sy]: Point): Point => [v.x + sx / v.scale, v.y + sy / v.scale];
 
-export function fitView(frame: Box, screen: Size): View {
-  const scale = Math.min(screen.width / frame.w, screen.height / frame.h);
-  return { scale, x: frame.x - (screen.width / scale - frame.w) / 2, y: frame.y - (screen.height / scale - frame.h) / 2 };
+export interface Room {
+  top: number;
+  bottom: number;
+}
+
+/** Shows a frame as big as it goes, clear of anything lying over the top or bottom of the wall. */
+export function fitView(frame: Box, screen: Size, room: Room = { top: 0, bottom: 0 }): View {
+  const height = Math.max(1, screen.height - room.top - room.bottom);
+  const scale = Math.min(screen.width / frame.w, height / frame.h);
+  return { scale, x: frame.x - (screen.width / scale - frame.w) / 2, y: frame.y - (height / scale - frame.h) / 2 - room.top / scale };
 }
 
 export function zoomAt(v: View, factor: number, at: Point): View {

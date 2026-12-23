@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { bounds, hitTest, simplify, type Box } from '../lib/geometry.ts';
+import { area, bounds, hitTest, simplify, type Box } from '../lib/geometry.ts';
 import type { Hold, Point, Role, Wall } from '../lib/types.ts';
 import { Marks } from './Marks.tsx';
-import { clampView, fitView, toWall, zoomAt, type View } from './view.ts';
+import { clampView, fitView, toWall, zoomAt, type Room, type View } from './view.ts';
 
 interface Props {
   wall: Wall;
@@ -10,6 +10,8 @@ interface Props {
   roles: Record<string, Role>;
   /** The part of the wall to show first. */
   fit: Box;
+  /** Screen pixels to keep clear of holds, for buttons lying over the wall. */
+  room?: Room;
   showAll?: boolean;
   labels?: boolean;
   label: string;
@@ -17,14 +19,16 @@ interface Props {
   drawn?: Point[] | null;
   drawing?: boolean;
   onTap?(hold: Hold | null, at: Point): void;
-  onDrawn?(outline: Point[]): void;
+  /** The traced loop, or null when it was too small to be a hold. */
+  onDrawn?(outline: Point[] | null): void;
 }
 
+const NO_ROOM: Room = { top: 0, bottom: 0 };
 const TAP_REACH = 16;
 const LABELS: Partial<Record<Role, string>> = { start: 'Start', top: 'Top' };
 
 /** The wall: pinch or scroll to zoom, drag to move, tap a hold, or trace a new one. */
-export function WallView({ wall, holds, roles, fit, showAll, labels, label, drawn, drawing, onTap, onDrawn }: Props) {
+export function WallView({ wall, holds, roles, fit, showAll, labels, label, room = NO_ROOM, drawn, drawing, onTap, onDrawn }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const view = useRef<View>({ x: 0, y: 0, scale: 0.1 });
@@ -43,12 +47,12 @@ export function WallView({ wall, holds, roles, fit, showAll, labels, label, draw
   const { x, y, w, h } = fit;
   useLayoutEffect(() => {
     moved.current = false;
-    const settle = () => { if (!moved.current) show(fitView({ x, y, w, h }, screen())); else show(view.current); };
+    const settle = () => { if (!moved.current) show(fitView({ x, y, w, h }, screen(), { top: room.top, bottom: room.bottom })); else show(view.current); };
     settle();
     const watch = new ResizeObserver(settle);
     watch.observe(box.current!);
     return () => watch.disconnect();
-  }, [show, x, y, w, h]);
+  }, [show, x, y, w, h, room.top, room.bottom]);
 
   const at = (e: { clientX: number; clientY: number }): Point => {
     const r = box.current!.getBoundingClientRect();
@@ -111,8 +115,10 @@ export function WallView({ wall, holds, roles, fit, showAll, labels, label, draw
     line.current = [];
     setTrace([]);
     if (e.type === 'pointercancel') return;
-    if (loop.length > 5 && onDrawn) {
-      onDrawn(simplify(loop, 1.5 / view.current.scale).map(([px, py]) => [Math.round(px), Math.round(py)]));
+    if (loop.length && onDrawn) {
+      const outline = simplify(loop, 1.5 / view.current.scale).map(([px, py]): Point => [Math.round(px), Math.round(py)]);
+      const size = area(outline) * view.current.scale ** 2;
+      onDrawn(outline.length > 2 && size > 60 ? outline : null);
     } else if (tapped && onTap && !drawing) {
       const spot = toWall(view.current, at(e));
       onTap(hitTest(holds, spot, TAP_REACH / view.current.scale), spot);
@@ -125,9 +131,8 @@ export function WallView({ wall, holds, roles, fit, showAll, labels, label, draw
         <svg width={wall.width} height={wall.height} viewBox={`0 0 ${wall.width} ${wall.height}`} aria-hidden="true">
           <Marks wall={wall} src={wall.photoUrl} holds={holds} roles={roles} showAll={showAll} drawing={trace.length ? trace : drawn ? [...drawn, drawn[0]] : undefined} />
         </svg>
-        {labels && holds.map((hold) => {
+        {labels && (['start', 'top'] as const).flatMap((role) => holds.filter((h) => roles[h.id] === role)).map((hold) => {
           const text = LABELS[roles[hold.id]];
-          if (!text) return null;
           const b = bounds([hold.outline]);
           const below = b.y < wall.height * 0.08;
           return <span key={hold.id} className={`pill pill-${roles[hold.id]}${below ? ' is-below' : ''}`} style={{ left: b.x + b.w / 2, top: below ? b.y + b.h : b.y }}>{text}</span>;

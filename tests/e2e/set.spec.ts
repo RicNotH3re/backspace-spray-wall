@@ -63,6 +63,15 @@ test('a hold the AI missed can be drawn, and is there for everyone', async ({ pa
   expect(((await ask(page, 'picked')) as number[]).length).toBe(1);
 });
 
+test('a drawing that is too small says so', async ({ page }) => {
+  await open(page, '/set', 'jas');
+  await page.getByRole('button', { name: 'Draw a missing hold' }).click();
+  await page.touchscreen.tap(...((await ask(page, 'bareSpot')) as [number, number]));
+  await expect(page.getByRole('status')).toHaveText('That outline is too small. Draw around the whole hold.');
+  await page.getByRole('button', { name: 'Stop drawing' }).click();
+  await expect(page.getByRole('button', { name: 'Name it' })).toBeVisible();
+});
+
 test('a drawing can be redone without saving it', async ({ page }) => {
   await open(page, '/set', 'jas');
   await page.getByRole('button', { name: 'Draw a missing hold' }).click();

@@ -40,7 +40,7 @@ export function AppProvider({ api, children }: { api: Api; children: React.React
     set((old) => ({ ...old, loading: true }));
     try {
       const data = await api.loadWall(key);
-      if (key === 'live') keep(data);
+      if (key === 'live' && asked.current[key] === turn) keep(data);
       set(() => ({ data, loading: false, error: null }));
     } catch (e) {
       set((old) => ({ ...old, loading: false, error: messageOf(e) }));
@@ -53,6 +53,7 @@ export function AppProvider({ api, children }: { api: Api; children: React.React
 
   useEffect(() => {
     refreshSession();
+    loadWall('live');
     return api.onSession(() => {
       refreshSession();
       // Drafts depend on who is asking.
@@ -71,7 +72,10 @@ const LOADING: WallState = { data: null, loading: true, error: null };
 /** A wall and everything on it. Shows what it had while fetching news. */
 export function useWall(key: string | null): WallState & { reload(): Promise<void> } {
   const { walls, loadWall } = useApp();
-  useEffect(() => { if (key) loadWall(key); }, [key, loadWall]);
+  // Fresh news on every visit, unless an answer is already on its way.
+  const waiting = useRef(false);
+  waiting.current = !!key && !!walls[key]?.loading;
+  useEffect(() => { if (key && !waiting.current) loadWall(key); }, [key, loadWall]);
   const reload = useCallback(() => (key ? loadWall(key) : Promise.resolve()), [key, loadWall]);
   return { ...((key && walls[key]) || LOADING), reload };
 }

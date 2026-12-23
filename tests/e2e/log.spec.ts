@@ -56,6 +56,7 @@ test('a send can be taken back', async ({ page }) => {
   await climb(page, 'jas', /Warm Up/);
   await page.getByRole('button', { name: 'Sent it' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForTimeout(500); // the button ignores the second half of a double tap
   await page.getByRole('button', { name: 'Back to it' }).click();
   await page.getByRole('button', { name: 'Sent today' }).click();
   await page.getByRole('button', { name: 'Take it back' }).click();

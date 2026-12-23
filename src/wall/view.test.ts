@@ -18,6 +18,15 @@ test('fits a frame in the middle of the screen', () => {
   expect(v.scale).toBe(0.5);
 });
 
+test('leaves room at the top for buttons and at the bottom for the panel', () => {
+  const v = fitView({ x: 0, y: 0, w: 1000, h: 1000 }, screen, { top: 60, bottom: 20 });
+  expect(toWall(v, [200, 60 + 210])).toEqual([500, 500]);
+  expect(v.scale).toBe(0.4);
+  const tall = fitView({ x: 0, y: 0, w: 100, h: 1050 }, screen, { top: 60, bottom: 20 });
+  expect(toWall(tall, [200, 60])[1]).toBeCloseTo(0, 6);
+  expect(toWall(tall, [200, 480])[1]).toBeCloseTo(1050, 6);
+});
+
 test('can’t be dragged off the screen, or zoomed out to a speck', () => {
   const far = clampView({ x: 9000, y: -9000, scale: 0.5 }, wall, screen);
   expect(toWall(far, [100, 250])[0]).toBeLessThanOrEqual(2000);
