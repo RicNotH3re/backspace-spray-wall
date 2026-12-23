@@ -471,6 +471,11 @@ begin
   return jsonb_build_object('profile', profile_json(p_climber), 'climbs', climbs_json(ids), 'logs', logs_json(ids, p_climber), 'votes', votes_json(ids));
 end $$;
 
+-- Which wall a climb is on, so a shared link works after a reset.
+create function climb_wall(p_climb uuid) returns uuid language sql stable set search_path = public, pg_temp as $$
+  select wall_id from climbs where id = p_climb
+$$;
+
 create function wall_list() returns jsonb language sql stable set search_path = public, pg_temp as $$
   select coalesce(jsonb_agg(wall_json(w) || jsonb_build_object('climbs', (select count(*) from climbs c where c.wall_id = w.id and c.status = 'up'))
     order by w.created_at desc), '[]') from walls w
@@ -513,7 +518,7 @@ grant select (id, name, doodle, is_owner, joined_at) on profiles to anon, authen
 grant select on walls, holds, climbs, climb_holds, logs, votes to anon, authenticated;
 grant execute on function
   is_owner(), wall_json(walls), profile_json(uuid), climbs_json(uuid[]), logs_json(uuid[], uuid), votes_json(uuid[]), holds_json(uuid),
-  wall_data(uuid), climber_data(uuid), wall_list(), my_profile()
+  wall_data(uuid), climber_data(uuid), climb_wall(uuid), wall_list(), my_profile()
 to anon, authenticated;
 grant execute on function
   join_gym(text, text, text), update_profile(text, text),

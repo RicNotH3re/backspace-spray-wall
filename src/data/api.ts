@@ -94,6 +94,8 @@ export class Api {
     return data && { ...data, wall: this.wall(data.wall) };
   }
   listWalls = async (): Promise<WallSummary[]> => (await this.call<(StoredWall & { climbs: number })[]>('wall_list')).map(this.wall);
+  /** The wall a climb is on, or null when the climb is gone. */
+  wallOf = (climbId: string) => this.call<string | null>('climb_wall', { p_climb: climbId });
   loadClimber = (id: string) => this.call<ClimberData | null>('climber_data', { p_climber: id });
 
   saveClimb = (c: ClimbInput) =>

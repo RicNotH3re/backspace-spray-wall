@@ -89,6 +89,7 @@ They go in with the same names, grades, foot rule and date, set by you. The one 
 - Look A from the mockups: black background, white text, Backspace Blue for buttons and the star.
 - Headlines and climb names use the brand's handwriting font. It has no numbers, so numbers use Covered By Your Grace, a free handwriting font close to it. Everything else is Poppins.
 - Messages use the brand voice: "Ugly send", "Aite", "OK climb hard". Buttons and errors stay plain so nobody has to guess.
+- Corners are rounded: 20px on big buttons and boxes, 16px on small ones and photos.
 - Made for phones first. It also works on a computer.
 
 ## How it is built

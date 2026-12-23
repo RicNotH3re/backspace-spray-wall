@@ -1,0 +1,27 @@
+import { expect, test } from 'vitest';
+import { clampView, fitView, toWall, zoomAt } from './view.ts';
+
+const wall = { width: 2000, height: 1500 };
+const screen = { width: 400, height: 500 };
+
+test('the pinched spot stays under the fingers', () => {
+  const v = fitView({ x: 100, y: 100, w: 800, h: 1000 }, screen);
+  const before = toWall(v, [120, 300]);
+  const after = toWall(zoomAt(v, 2.5, [120, 300]), [120, 300]);
+  expect(after[0]).toBeCloseTo(before[0], 6);
+  expect(after[1]).toBeCloseTo(before[1], 6);
+});
+
+test('fits a frame in the middle of the screen', () => {
+  const v = fitView({ x: 100, y: 200, w: 800, h: 500 }, screen);
+  expect(toWall(v, [200, 250])).toEqual([500, 450]);
+  expect(v.scale).toBe(0.5);
+});
+
+test('can’t be dragged off the screen, or zoomed out to a speck', () => {
+  const far = clampView({ x: 9000, y: -9000, scale: 0.5 }, wall, screen);
+  expect(toWall(far, [100, 250])[0]).toBeLessThanOrEqual(2000);
+  expect(toWall(far, [200, 375])[1]).toBeGreaterThanOrEqual(0);
+  expect(clampView({ x: 0, y: 0, scale: 0.0001 }, wall, screen).scale).toBeCloseTo(0.2, 5);
+  expect(clampView({ x: 0, y: 0, scale: 99 }, wall, screen).scale).toBe(3);
+});

@@ -337,6 +337,14 @@ test('a climber’s page covers old walls too', async () => {
   expect((await as<{ d: any }>(null, 'select climber_data($1) as d', [uuid(77)]))[0].d).toBeNull();
 });
 
+test('a link to a climb finds its wall, unless it is someone else’s draft', async () => {
+  await save(jas, { publish: false });
+  const wallOf = async (who: Person | null) => (await as<{ w: string | null }>(who, 'select climb_wall($1) as w', [CLIMB]))[0].w;
+  expect(await wallOf(null)).toBeNull();
+  await save(jas);
+  expect(await wallOf(null)).toBe(WALL);
+});
+
 test('the list of walls counts climbs that are up', async () => {
   await save(jas);
   await save(jas, { id: uuid(501), publish: false });
