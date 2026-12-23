@@ -1,5 +1,5 @@
 import schema from '../../supabase/migrations/001_schema.sql?raw';
-import { Api } from '../data/api.ts';
+import { Api, ApiError } from '../data/api.ts';
 import { openDemo, type Demo } from '../data/demo.ts';
 import { today } from '../lib/climbing.ts';
 import { bounds } from '../lib/geometry.ts';
@@ -95,6 +95,15 @@ function addHelpers(demo: Demo, api: Api, live: string, ids: () => string[]) {
       return { count: all.length, setter: d.profiles.find((p) => p.id === all[0].setterId)?.name, feet: all[0].feet, note: all[0].note, roles };
     },
   };
+  let broken = false;
+  ask.finderBroken = () => { broken = true; };
+  if (!new URLSearchParams(location.search).has('realfinder')) {
+    (window as any).demoDetector = (photo: ImageBitmap) => {
+      if (broken) throw new ApiError('The hold finder could not run here. Try a computer, or draw the holds by hand.');
+      const fit = (p: Point[]): Point[] => p.map(([x, y]) => [Math.round((x / W) * photo.width), Math.round((y / H) * photo.height)]);
+      return { find: async (progress: (a: number, b: number) => void) => { progress(1, 2); return HOLDS.map(fit); }, outlineAt: async ([x, y]: Point) => blob(x, y, 14, 12), close() {} };
+    };
+  }
   (window as any).demo = {
     ask: (what: string, ...args: unknown[]) => ask[what](...args),
     holdOnScreen: (i: number) => { if (i === 11) return onScreen([560, 160]); const b = bounds([HOLDS[i]]); return onScreen([b.x + b.w / 2, b.y + b.h / 2]); },

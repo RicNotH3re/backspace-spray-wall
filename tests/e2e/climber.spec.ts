@@ -14,7 +14,7 @@ test('my page counts old walls too, and only I can change it', async ({ page }) 
 test('someone else’s page is only for looking', async ({ page }) => {
   await open(page, '/', 'wei');
   await page.getByRole('link', { name: /Rail Fail/ }).click();
-  await page.getByRole('link', { name: 'jas' }).click();
+  await page.getByRole('link', { name: 'jas', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'jas' })).toBeVisible();
   await expect(page.getByText('No sends yet. Go climb.')).toBeVisible();
   await expect(page.getByRole('link', { name: /Old Faithful/ })).toBeVisible();

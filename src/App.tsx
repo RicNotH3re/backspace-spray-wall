@@ -2,6 +2,9 @@ import { useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import type { Api } from './data/api.ts';
 import { AppProvider, hasBack, takeBack, useApp } from './data/app.tsx';
+import { AddWallPage } from './pages/AddWallPage.tsx';
+import { HoldEditorPage } from './pages/HoldEditorPage.tsx';
+import { WallSettingsPage } from './pages/WallSettingsPage.tsx';
 import { ClimbPage } from './pages/ClimbPage.tsx';
 import { ClimberPage, MyPage } from './pages/ClimberPage.tsx';
 import { ClimbsPage, OldWallPage } from './pages/ClimbsPage.tsx';
@@ -38,6 +41,9 @@ export function App({ api }: { api: Api }) {
           <Route path="/join" element={<JoinPage />} />
           <Route path="/walls" element={<OldWallsPage />} />
           <Route path="/wall/:id" element={<OldWallPage />} />
+          <Route path="/settings" element={<WallSettingsPage />} />
+          <Route path="/settings/add" element={<AddWallPage />} />
+          <Route path="/settings/holds/:id" element={<HoldEditorPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppProvider>
