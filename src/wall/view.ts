@@ -35,12 +35,13 @@ export function zoomAt(v: View, factor: number, at: Point): View {
 }
 
 /** Keeps the wall on screen, with at most a quarter of the screen empty past an edge. */
-export function clampView(v: View, wall: Size, screen: Size): View {
-  const whole = Math.min(screen.width / wall.width, screen.height / wall.height);
+export function clampView(v: View, wall: Size, screen: Size, room?: Room): View {
+  const whole = fitView({ x: 0, y: 0, w: wall.width, h: wall.height }, screen, room).scale;
   const scale = Math.min(MAX_SCALE, Math.max(whole, v.scale));
   const along = (start: number, span: number, size: number) => {
     const spare = span / 4;
-    return size <= span ? (size - span) / 2 : Math.max(-spare, Math.min(size - span + spare, start));
+    const middle = (size - span) / 2;
+    return Math.max(Math.min(-spare, middle), Math.min(Math.max(size - span + spare, middle), start));
   };
   return { scale, x: along(v.x, screen.width / scale, wall.width), y: along(v.y, screen.height / scale, wall.height) };
 }

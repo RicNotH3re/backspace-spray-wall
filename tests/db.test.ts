@@ -15,7 +15,7 @@ const makeWall = async (id: string, holdIds: string[]) => {
   await as(owner, 'select save_holds($1, $2, $3)', [id, JSON.stringify(holdIds.map((h, i) => ({ id: h, outline: square(i * 20), source: 'ai' }))), []]);
 };
 const save = (who: Person | null, over: Partial<{ id: string; wall: string; name: string; grade: number; feet: string; note: string; holds: string; publish: boolean; day: string | null }> = {}) => {
-  const c = { id: CLIMB, wall: WALL, name: 'Warm Up 2.0', grade: 4, feet: 'follow', note: '', holds: good, publish: true, day: null, ...over };
+  const c = { id: CLIMB, wall: WALL, name: 'Slow Burn 2.0', grade: 4, feet: 'follow', note: '', holds: good, publish: true, day: null, ...over };
   return as(who, 'select save_climb($1,$2,$3,$4,$5,$6,$7,$8,$9)', [c.id, c.wall, c.name, c.grade, c.feet, c.note, c.holds, c.publish, c.day]);
 };
 const log = (who: Person | null, tries = 1, sent = true, day = '2026-12-23') => as(who, 'select set_log($1, $2, $3, $4)', [CLIMB, day, tries, sent]);
@@ -168,7 +168,7 @@ describe('changing and deleting climbs', () => {
     await expect(save(jas, { grade: 5, publish: false })).rejects.toThrow(locked);
     await expect(as(jas, 'select delete_climb($1)', [CLIMB])).rejects.toThrow('Someone has logged this climb. Ask the owner to delete it.');
     await save(owner, { grade: 6 });
-    expect(await as(null, 'select name, grade from climbs')).toEqual([{ name: 'Warm Up 2.0', grade: 6 }]);
+    expect(await as(null, 'select name, grade from climbs')).toEqual([{ name: 'Slow Burn 2.0', grade: 6 }]);
   });
   test('a climb can’t be moved to another wall', async () => {
     await save(jas);
@@ -304,7 +304,7 @@ describe('reading a wall in one go', () => {
     expect(d.wall).toMatchObject({ id: WALL, status: 'live', photo: `${WALL}/photo.jpg`, width: 2000, height: 1500, archivedAt: null });
     expect(d.holds).toHaveLength(6);
     expect(d.holds[0]).toMatchObject({ wallId: WALL, outline: expect.any(Array), area: 100, source: 'ai' });
-    expect(d.climbs).toEqual([expect.objectContaining({ id: CLIMB, wallId: WALL, setterId: jas.id, name: 'Warm Up 2.0', grade: 4, feet: 'follow', note: '', status: 'up', holds: expect.arrayContaining([{ holdId: H[0], role: 'start' }]) })]);
+    expect(d.climbs).toEqual([expect.objectContaining({ id: CLIMB, wallId: WALL, setterId: jas.id, name: 'Slow Burn 2.0', grade: 4, feet: 'follow', note: '', status: 'up', holds: expect.arrayContaining([{ holdId: H[0], role: 'start' }]) })]);
     expect(d.logs).toEqual([{ id: expect.any(String), climbId: CLIMB, climberId: wei.id, day: '2026-12-23', tries: 2, sent: true }]);
     expect(d.votes).toEqual([{ climbId: CLIMB, climberId: wei.id, grade: 5, stars: 4 }]);
     expect(d.profiles.map((p: any) => p.name).sort()).toEqual(['jas', 'wei']);

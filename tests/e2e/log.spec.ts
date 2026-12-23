@@ -3,37 +3,37 @@ import { ask, expect, open, test } from './help.ts';
 const climb = async (page: any, who: any, name: RegExp) => { await open(page, '/', who); await page.getByRole('link', { name }).click(); };
 
 test('the picture is labelled at start and top, never at feet', async ({ page }) => {
-  await climb(page, null, /Warm Up/);
+  await climb(page, null, /Slow Burn/);
   await expect(page.locator('.pill')).toHaveText(['Start', 'Top']);
   await expect(page.locator('.key')).toHaveText(/Start.*Hands and feet.*Feet only.*Top/);
 });
 
 test('counts tries, then a send in three', async ({ page }) => {
-  await climb(page, 'jas', /Warm Up/);
+  await climb(page, 'jas', /Slow Burn/);
   const more = page.getByRole('button', { name: 'One more try' });
   await more.click(); await more.click(); await more.click();
-  await expect.poll(() => ask(page, 'logs', 'Warm Up 2.0')).toEqual([{ who: 'jas', tries: 3, sent: false }]);
+  await expect.poll(() => ask(page, 'logs', 'Slow Burn 2.0')).toEqual([{ who: 'jas', tries: 3, sent: false }]);
   await page.getByRole('button', { name: 'Sent it' }).click();
   await page.getByRole('button', { name: 'V1', exact: true }).click();
   await page.getByRole('button', { name: '4 out of 5' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Ugly send')).toBeVisible();
   await expect(page.getByText('Still counts. Logged in 3 tries.')).toBeVisible();
-  expect(await ask(page, 'logs', 'Warm Up 2.0')).toEqual([{ who: 'jas', tries: 3, sent: true }]);
-  expect(await ask(page, 'votes', 'Warm Up 2.0')).toEqual([{ who: 'jas', grade: 1, stars: 4 }]);
+  expect(await ask(page, 'logs', 'Slow Burn 2.0')).toEqual([{ who: 'jas', tries: 3, sent: true }]);
+  expect(await ask(page, 'votes', 'Slow Burn 2.0')).toEqual([{ who: 'jas', grade: 1, stars: 4 }]);
 });
 
 test('first try is a flash, and tapping Save twice logs it once', async ({ page }) => {
-  await climb(page, 'jas', /Warm Up/);
+  await climb(page, 'jas', /Slow Burn/);
   await page.getByRole('button', { name: 'Sent it' }).click();
   await page.getByRole('button', { name: 'Save' }).dblclick();
   await expect(page.getByText('Show off')).toBeVisible();
   await expect(page.getByText('Logged as a flash.')).toBeVisible();
-  expect(await ask(page, 'logs', 'Warm Up 2.0')).toEqual([{ who: 'jas', tries: 1, sent: true }]);
+  expect(await ask(page, 'logs', 'Slow Burn 2.0')).toEqual([{ who: 'jas', tries: 1, sent: true }]);
 });
 
 test('with no signal the sheet stays, with what was typed', async ({ page }) => {
-  await climb(page, 'jas', /Warm Up/);
+  await climb(page, 'jas', /Slow Burn/);
   await page.getByRole('button', { name: 'Sent it' }).click();
   await page.getByRole('button', { name: '5 out of 5' }).click();
   await ask(page, 'offline', true);
@@ -53,7 +53,7 @@ test('the setter sees no grade vote on their own climb', async ({ page }) => {
 });
 
 test('a send can be taken back', async ({ page }) => {
-  await climb(page, 'jas', /Warm Up/);
+  await climb(page, 'jas', /Slow Burn/);
   await page.getByRole('button', { name: 'Sent it' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await page.waitForTimeout(500); // the button ignores the second half of a double tap
@@ -61,12 +61,12 @@ test('a send can be taken back', async ({ page }) => {
   await page.getByRole('button', { name: 'Sent today' }).click();
   await page.getByRole('button', { name: 'Take it back' }).click();
   await expect(page.getByRole('button', { name: 'Sent it' })).toBeVisible();
-  expect(await ask(page, 'logs', 'Warm Up 2.0')).toEqual([{ who: 'jas', tries: 1, sent: false }]);
+  expect(await ask(page, 'logs', 'Slow Burn 2.0')).toEqual([{ who: 'jas', tries: 1, sent: false }]);
 });
 
 test('Share copies the climb’s own link', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }); });
-  await climb(page, null, /Warm Up/);
+  await climb(page, null, /Slow Burn/);
   await page.getByRole('button', { name: 'Share' }).click();
   await expect(page.getByText('Link copied')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
@@ -80,6 +80,6 @@ test('a climb that is gone says so', async ({ page }) => {
 test('the setter can edit and delete, others can’t', async ({ page }) => {
   await climb(page, 'jas', /Rail Fail/);
   await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible();
-  await climb(page, 'wei', /Warm Up/);
+  await climb(page, 'wei', /Slow Burn/);
   await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(0);
 });

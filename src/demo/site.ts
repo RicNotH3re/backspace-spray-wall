@@ -62,7 +62,7 @@ export async function openSiteDemo(): Promise<Demo> {
   const rail = await set('jas', live, 'Rail Fail', 3, [[0, 'start'], [1, 'start'], [6, 'hand'], [4, 'foot'], [9, 'top'], [10, 'top']]);
   await send('wei', rail, 2, 4);
   await send('owner', rail, 3, 4);
-  await set('owner', live, 'Warm Up 2.0', 0, [[3, 'start'], [6, 'hand'], [5, 'hand'], [2, 'foot'], [8, 'top']]);
+  await set('owner', live, 'Slow Burn 2.0', 0, [[3, 'start'], [6, 'hand'], [5, 'hand'], [2, 'foot'], [8, 'top']]);
 
   const who = (window as { demoWho?: string }).demoWho ?? new URLSearchParams(location.search).get('as');
   if (who) await as(who);

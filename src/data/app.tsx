@@ -107,6 +107,7 @@ export function useNeedAccount() {
   const { pathname, search } = useLocation();
   return useCallback((to: string = pathname + search) => {
     if (session?.profile) return true;
+    if (session === undefined) return false; // still finding out who this is
     rememberBack(to);
     navigate('/join');
     return false;

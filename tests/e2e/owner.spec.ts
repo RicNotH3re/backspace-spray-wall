@@ -74,7 +74,10 @@ test('if the finder can’t run, the holds can still be drawn', async ({ page })
 });
 
 test('a backup can be loaded as a new wall with its climbs', async ({ page }) => {
-  await open(page, '/settings', 'owner');
+  await open(page, '/', 'owner');
+  await expect(page.locator('.climb-row')).toHaveCount(4);
+  const names = await page.locator('.climb-row .hand').allInnerTexts();
+  await page.goto('/#/settings');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download backup' }).click()]);
   expect(download.suggestedFilename()).toMatch(/^backspace-wall-\d{4}-\d\d-\d\d\.zip$/);
   await page.getByLabel('Load a wall file').setInputFiles(await download.path());
@@ -84,6 +87,7 @@ test('a backup can be loaded as a new wall with its climbs', async ({ page }) =>
   await page.getByRole('button', { name: 'Put this wall up' }).click();
   await page.getByRole('link', { name: 'See the wall' }).click();
   await expect(page.locator('.climb-row')).toHaveCount(4);
+  expect(await page.locator('.climb-row .hand').allInnerTexts()).toEqual(names);
   await expect(page.getByRole('link', { name: /Rail Fail/ })).toContainText('Set by Sam, no sends yet');
 });
 

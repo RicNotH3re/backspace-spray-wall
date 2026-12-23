@@ -78,7 +78,7 @@ Foot rules: feet follow hands (the default), any feet, or campus.
 
 Until you publish, everyone keeps using the old wall. On a live wall you can still reshape holds or add new ones. A hold that is part of a climb can't be deleted.
 
-**What to expect from the AI, tested on your photo:** it found about 54 of the 69 holds marked across your 8 current climbs. Most misses were wood rails and volumes. One tap outlined nearly all of the misses. Two tiny holds needed drawing by hand. In a desktop browser, finding the holds took about 6 seconds and I estimate about a minute to outline them all. I have not tested it on a phone, so plan to add walls from a computer.
+**What to expect from the AI, tested on your photo:** it found about 54 of the 69 holds marked across your 8 current climbs. Most misses were wood rails and volumes. One tap outlined nearly all of the misses. Two tiny holds needed drawing by hand. Finding and outlining everything took two and a half to three and a half minutes in a browser on a computer with no graphics chip. I have not tested it on a phone, so plan to add walls from a computer.
 
 ## Bringing over your 8 climbs
 

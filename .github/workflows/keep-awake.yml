@@ -1,0 +1,18 @@
+# Supabase pauses a free project after a week with no visitors. This looks at the
+# wall twice a week so that never happens over a quiet stretch.
+name: Keep the database awake
+on:
+  schedule:
+    - cron: '17 3 * * 1,4'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  look:
+    if: vars.VITE_SUPABASE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail --silent --show-error --retry 3 --output /dev/null -X POST "$URL/rest/v1/rpc/wall_list" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'
+        env:
+          URL: ${{ vars.VITE_SUPABASE_URL }}
+          KEY: ${{ vars.VITE_SUPABASE_KEY }}

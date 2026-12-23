@@ -4,7 +4,7 @@ const names = (page: any) => page.locator('.climb-row .hand').allTextContents();
 
 test('newest first, with the grade most people gave it', async ({ page }) => {
   await open(page);
-  expect((await names(page))[0]).toBe('Warm Up 2.0');
+  expect((await names(page))[0]).toBe('Slow Burn 2.0');
   await expect(page.getByRole('link', { name: /Rail Fail/ })).toContainText('V4');
   await expect(page.getByRole('link', { name: /Rail Fail/ })).toContainText('2 sends');
 });

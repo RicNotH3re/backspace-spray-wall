@@ -244,7 +244,7 @@ begin
 
   insert into climbs (id, wall_id, setter_id, name, grade, feet, note, status, created_at)
   values (p_id, p_wall, me, tidy, p_grade, p_feet, btrim(coalesce(p_note, '')), case when p_publish then 'up' else 'draft' end,
-    case when boss and p_day is not null then p_day + time '12:00' else now() end)
+    case when boss and p_day is not null then p_day + time '12:00' + (select count(*) from climbs where wall_id = p_wall) * interval '1 second' else now() end)
   on conflict (id) do update set name = excluded.name, grade = excluded.grade, feet = excluded.feet, note = excluded.note, status = excluded.status;
 
   delete from climb_holds where climb_id = p_id;

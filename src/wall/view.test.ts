@@ -27,6 +27,12 @@ test('leaves room at the top for buttons and at the bottom for the panel', () =>
   expect(toWall(tall, [200, 480])[1]).toBeCloseTo(1050, 6);
 });
 
+test('keeps the room it was given, even when the whole wall nearly fills the screen', () => {
+  const wide = { width: 1000, height: 1000 };
+  const v = fitView({ x: 300, y: 0, w: 400, h: 1000 }, { width: 900, height: 700 }, { top: 60, bottom: 26 });
+  expect(clampView(v, wide, { width: 900, height: 700 }, { top: 60, bottom: 26 })).toEqual(v);
+});
+
 test('can’t be dragged off the screen, or zoomed out to a speck', () => {
   const far = clampView({ x: 9000, y: -9000, scale: 0.5 }, wall, screen);
   expect(toWall(far, [100, 250])[0]).toBeLessThanOrEqual(2000);

@@ -57,7 +57,8 @@ function WallSettings() {
     const f = await readWallFile(file);
     const id = await api.createWall(f.photo, f.thumb, f.width, f.height);
     await api.saveHolds(id, f.holds, []);
-    for (const c of f.climbs) await api.saveClimb({ ...c, id: crypto.randomUUID(), wallId: id, publish: true });
+    // Newest first in the file, so loaded from the back to keep the same order.
+    for (const c of [...f.climbs].reverse()) await api.saveClimb({ ...c, id: crypto.randomUUID(), wallId: id, publish: true });
     navigate(`/settings/holds/${id}`);
   });
 

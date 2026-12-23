@@ -38,11 +38,11 @@ export function WallView({ wall, holds, roles, fit, showAll, labels, label, room
   const screen = () => ({ width: box.current!.clientWidth, height: box.current!.clientHeight });
   // Moving the wall skips React, so it stays smooth on a phone.
   const show = useCallback((v: View) => {
-    const next = clampView(v, wall, screen());
+    const next = clampView(v, wall, screen(), { top: room.top, bottom: room.bottom });
     view.current = next;
     inner.current!.style.transform = `translate(${-next.x * next.scale}px, ${-next.y * next.scale}px) scale(${next.scale})`;
     inner.current!.style.setProperty('--k', String(1 / next.scale));
-  }, [wall]);
+  }, [wall, room.top, room.bottom]);
 
   const { x, y, w, h } = fit;
   useLayoutEffect(() => {

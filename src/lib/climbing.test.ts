@@ -62,7 +62,7 @@ describe('what a climb needs before it goes up', () => {
 });
 
 describe('names', () => {
-  test('lose extra spaces', () => expect(cleanName('  Warm   Up 2.0 ')).toBe('Warm Up 2.0'));
+  test('lose extra spaces', () => expect(cleanName('  Slow   Burn 2.0 ')).toBe('Slow Burn 2.0'));
   test('are cut to 40 characters', () => expect(cleanName('a'.repeat(60))).toHaveLength(40));
   test('are never cut through an emoji', () => {
     const cut = cleanName('a'.repeat(39) + '🧗‍♀️🔥');

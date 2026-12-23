@@ -73,7 +73,7 @@ tests/                  database rules, phone tests
   - `sendCount`: one climber sending on two days counts once.
   - `today(new Date(2026, 11, 23, 23, 50))` is `2026-12-23` with `TZ=Asia/Kuala_Lumpur`.
   - `checkClimb`: no start gives "Pick a start hold first."; no top gives "Pick a top hold first."; three starts gives "Two start holds at most."; 1 or 2 of each gives null.
-  - `cleanName('  Warm   Up 2.0 ')` is `Warm Up 2.0`; 60 characters are cut to 40; an emoji is never cut in half.
+  - `cleanName('  Slow   Burn 2.0 ')` is `Slow Burn 2.0`; 60 characters are cut to 40; an emoji is never cut in half.
 - [ ] **Step 2: Run `npx vitest run src/lib/climbing.test.ts`.** Expected: FAIL, module missing.
 - [ ] **Step 3: Implement `climbing.ts`** as pure functions with the signatures above.
 - [ ] **Step 4: Run again.** Expected: PASS.

@@ -9,12 +9,16 @@ export async function open(page: Page, path = '/', who: 'owner' | 'jas' | 'wei' 
 
 /** Taps a demo hold by its number, wherever the wall is panned or zoomed. */
 export async function tapHold(page: Page, n: number) {
+  await page.locator('.wall-inner').waitFor();
   const at = await page.evaluate((i) => (window as any).demo.holdOnScreen(i), n);
   await page.touchscreen.tap(at[0], at[1]);
 }
 
 /** Asks the demo database directly. */
-export const ask = (page: Page, what: string, ...args: unknown[]) => page.evaluate(([w, a]) => (window as any).demo.ask(w, ...(a as unknown[])), [what, args] as const);
+export const ask = async (page: Page, what: string, ...args: unknown[]) => {
+  if (what === 'bareSpot') await page.locator('.wall-inner').waitFor();
+  return page.evaluate(([w, a]) => (window as any).demo.ask(w, ...(a as unknown[])), [what, args] as const);
+};
 
 export const test = base.extend<{ noErrors: void }>({
   noErrors: [async ({ page }, use) => {
