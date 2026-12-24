@@ -23,8 +23,8 @@ jobs:
       - run: npm run e2e
       - run: npm run e2e:built
   publish:
-    # Runs once the site is set up. See SETUP.md, step 4.
-    if: vars.VITE_SUPABASE_URL != ''
+    # Only once the site is set up and the repository is public. See SETUP.md, step 4.
+    if: vars.VITE_SUPABASE_URL != '' && !github.event.repository.private
     needs: test
     runs-on: ubuntu-latest
     permissions:
