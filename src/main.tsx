@@ -6,6 +6,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { Api, type Backend } from './data/api.ts';
+import { keepUpToDate } from './updates.ts';
+
+keepUpToDate();
 
 async function backend(): Promise<Backend> {
   if (import.meta.env.MODE === 'demo') return (await import('./demo/site.ts')).openSiteDemo();

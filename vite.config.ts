@@ -19,6 +19,9 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
+        // Without these a new version waits until every open tab is closed, which on a phone is never.
+        skipWaiting: true,
+        clientsClaim: true,
         // Climbers never need the hold finder, so it is left out of what every phone downloads.
         globPatterns: ['**/*.{html,js,css,svg,webp,woff2}', 'icon-192.png'],
         globIgnores: ['**/ort*', '**/worker*', 'models/**'],

@@ -11,6 +11,7 @@ import { ClimbsPage, OldWallPage } from './pages/ClimbsPage.tsx';
 import { JoinPage } from './pages/JoinPage.tsx';
 import { OldWallsPage } from './pages/OldWallsPage.tsx';
 import { SetClimbPage } from './pages/SetClimbPage.tsx';
+import { switchIfNewer } from './updates.ts';
 
 /** Google sends people back to the front page. This takes them on to where they were. */
 function AfterSignIn() {
@@ -22,7 +23,7 @@ function AfterSignIn() {
     if (session.profile) navigate(takeBack() ?? '/', { replace: true });
     else if (pathname !== '/join') navigate('/join', { replace: true });
   }, [session, navigate, pathname]);
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { window.scrollTo(0, 0); if (pathname === '/') switchIfNewer(); }, [pathname]);
   return null;
 }
 

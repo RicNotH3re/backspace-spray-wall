@@ -106,3 +106,12 @@ test('the privacy page says whose it is and covers what Google asks for', async 
   await expect(page.getByRole('heading', { name: 'Privacy policy' })).toBeVisible();
   for (const said of ['Backspace spray wall', 'How Google details are used', 'Where it is kept', 'Changing or deleting it']) await expect(page.getByText(said).first()).toBeVisible();
 });
+
+test('a new version takes over by itself the next time the site is opened', async ({ page }) => {
+  await openKept(page);
+  // The phone has an old version: one without this mark. The server now has a newer one.
+  await page.request.post('http://localhost:5300/newer');
+  await page.reload();
+  await expect(page.locator('meta[name="newer"]')).toBeAttached({ timeout: 10_000 });
+  await expect(page.getByRole('link', { name: /Built Different/ })).toBeVisible();
+});

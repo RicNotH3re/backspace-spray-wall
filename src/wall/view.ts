@@ -28,6 +28,12 @@ export function fitView(frame: Box, screen: Size, room: Room = { top: 0, bottom:
   return { scale, x: frame.x - (screen.width / scale - frame.w) / 2, y: frame.y - (height / scale - frame.h) / 2 - room.top / scale };
 }
 
+/** Slides sideways so there is no empty strip beside the wall while there is more wall to show. */
+export function coverView(v: View, wall: Size, screen: Size): View {
+  const spare = wall.width - screen.width / v.scale;
+  return { ...v, x: spare <= 0 ? spare / 2 : Math.max(0, Math.min(spare, v.x)) };
+}
+
 export function zoomAt(v: View, factor: number, at: Point): View {
   const [wx, wy] = toWall(v, at);
   const scale = v.scale * factor;

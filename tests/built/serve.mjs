@@ -1,15 +1,20 @@
 // Serves the built site under a sub-folder, the way GitHub Pages does, and a stand-in for Supabase next door.
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 
 const [, , dir, sitePort, supabasePort] = process.argv;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
+// After a POST to /newer it serves a newer version: a marked front page, and an offline worker that knows about it.
+let newer = false;
 createServer((req, res) => {
+  if (req.method === 'POST' && req.url === '/newer') { newer = true; res.end(); return; }
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const file = path.startsWith('/site/') ? join(dir, normalize(path.slice(5)).replace(/^(\.\.[/\\])+/, ''), path.endsWith('/') ? 'index.html' : '') : '';
   if (!file || !existsSync(file) || statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+  if (newer && file.endsWith('index.html')) { res.end(readFileSync(file, 'utf8').replace('<head>', '<head><meta name="newer" />')); return; }
+  if (newer && file.endsWith('sw.js')) { res.end(readFileSync(file, 'utf8').replace(/(\{url:"index\.html",revision:")[^"]*|(\{"?revision"?:")[^"]*("?,"?url"?:"index\.html")/, (_, a, b, c) => (a ? `${a}newer` : `${b}newer"${c.replace(/^"/, '')}`))); return; }
   createReadStream(file).pipe(res);
 }).listen(Number(sitePort));
 
