@@ -138,3 +138,27 @@ test('the logo is black on white, at the top of the site and in the icons', asyn
   })), ['tab-icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']);
   for (const c of colours) expect(c).toMatchObject({ edge: 255, hasInk: true, coloured: 0 });
 });
+
+test('a shared link shows the logo, also when a chat app cuts the picture to a square', async ({ page, request }) => {
+  const html = await (await request.get('./')).text();
+  const tag = (name: string) => html.match(new RegExp(`<meta property="${name}" content="([^"]*)"`))?.[1];
+  expect(tag('og:title')).toBe('Backspace spray wall');
+  expect(tag('og:url')).toBe('https://ricnoth3re.github.io/backspace-spray-wall/');
+  const picture = tag('og:image')!;
+  expect(picture).toMatch(/^https:\/\/ricnoth3re\.github\.io\/backspace-spray-wall\/[\w-]+\.png$/); // chat apps need the whole address
+  await page.goto('./');
+  const seen = await page.evaluate(async (file) => {
+    const img = new Image();
+    img.src = file;
+    await img.decode();
+    const c = new OffscreenCanvas(img.width, img.height).getContext('2d')!;
+    c.drawImage(img, 0, 0);
+    const d = c.getImageData(0, 0, img.width, img.height).data;
+    let left = img.width, right = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] < 128) { const x = (i / 4) % img.width; left = Math.min(left, x); right = Math.max(right, x); }
+    return { width: img.width, height: img.height, corner: [d[0], d[1], d[2]], left, right };
+  }, picture.split('/').at(-1)!);
+  expect(seen).toMatchObject({ width: 1200, height: 630, corner: [255, 255, 255] });
+  expect(seen.left).toBeGreaterThan((1200 - 630) / 2);
+  expect(seen.right).toBeLessThan((1200 + 630) / 2);
+});
