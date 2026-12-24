@@ -89,12 +89,14 @@ h2 { font-size: 15px; font-weight: 600; }
 .wall-inner > svg, .picture { overflow: hidden; }
 .wall-inner > svg { display: block; }
 .dim { fill: #000; opacity: .46; }
-.outline, .edge, .ring, .drawing { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.outline { stroke: #fff; stroke-opacity: .55; stroke-width: calc(var(--k) * 1.2px); }
-.edge { stroke: #000; stroke-width: calc(var(--k) * 6.5px); }
-.ring { stroke-width: calc(var(--k) * 3.6px); }
+.outline, .edge, .ring, .seam, .drawing { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.outline { stroke: #fff; stroke-opacity: .55; }
+/* Only the outer half of the edge and ring shows. The seam keeps a red ring apart from a red hold. */
+.seam { stroke: #000; stroke-width: calc(var(--k) * 1px); }
+.edge { stroke: #000; stroke-width: calc(var(--k) * 6.4px); }
+.ring { stroke-width: calc(var(--k) * 4.4px); }
 .ring-start { stroke: var(--start); } .ring-hand { stroke: var(--hand); } .ring-foot { stroke: var(--foot); } .ring-top { stroke: var(--top); }
-.drawing { stroke: var(--light); stroke-width: calc(var(--k) * 4px); }
+.drawing { stroke: var(--light); stroke-width: calc(var(--k) * 2.5px); }
 .pill { position: absolute; transform: translate(-50%, -100%) scale(var(--k)) translateY(-7px); transform-origin: 50% 100%; padding: 1px 9px; border-radius: 8px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; pointer-events: none; }
 .pill.is-below { transform: translate(-50%, 0) scale(var(--k)) translateY(7px); transform-origin: 50% 0; }
 .pill-start { background: #1c7c2a; } .pill-top { background: #d32626; }

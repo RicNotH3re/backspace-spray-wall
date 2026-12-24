@@ -62,3 +62,33 @@ test('an old wall can be looked at, not set on', async ({ page }) => {
   await expect(page.getByText('This wall is archived, so nothing new can be logged.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sent it' })).toHaveCount(0);
 });
+
+test('the coloured ring goes around a hold, never over it', async ({ page }) => {
+  await open(page);
+  await page.getByRole('link', { name: /Rail Fail/ }).click();
+  await page.locator('.wall-inner').waitFor();
+  await page.waitForTimeout(400);
+  // Hold 9 is blue and is a top, so its ring is red. Look just inside its edge, and just outside.
+  const [edge, y] = await page.evaluate(() => { const r = document.querySelector('.wall-inner')!.getBoundingClientRect(); const scale = r.width / 900; return [r.left + 372 * scale, r.top + 500 * scale]; });
+  const shot = (await page.screenshot()).toString('base64');
+  const [inside, outside] = await page.evaluate(async ([png, points]) => {
+    const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+    const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d')!;
+    c.drawImage(bmp, 0, 0);
+    const k = bmp.width / innerWidth;
+    return points.map(([px, py]) => [...c.getImageData(Math.round(px * k), Math.round(py * k), 1, 1).data.slice(0, 3)]);
+  }, [shot, [[edge - 3, y], [edge + 1.2, y]]] as [string, number[][]]);
+  expect(inside[2]).toBeGreaterThan(inside[0] + 60);
+  expect(outside[0]).toBeGreaterThan(outside[2] + 60);
+});
+
+test('the white outlines get thinner as the wall gets smaller on screen', async ({ page }) => {
+  await open(page, '/set', 'jas');
+  await page.locator('.wall-inner').waitFor();
+  const width = () => page.evaluate(() => { const scale = document.querySelector('.wall-inner')!.getBoundingClientRect().width / 900; return parseFloat(getComputedStyle(document.querySelector('.outline')!).strokeWidth) * scale; });
+  const small = await width();
+  await page.mouse.move(200, 300);
+  await page.mouse.wheel(0, -900);
+  await expect.poll(width).toBeGreaterThan(small * 1.3);
+  expect(await width()).toBeLessThan(1.5);
+});
