@@ -68,7 +68,7 @@ test('the hand font, doodles and home screen files are all there', async ({ page
   await page.goto('./');
   await expect(page.getByRole('link', { name: /Built Different/ })).toBeVisible();
   expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('30px "Backspace Hand"')))).toBe(true);
-  for (const file of ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'brand/doodles/frog.webp', 'models/holds-detect.onnx', 'models/sam-encoder.onnx', 'models/sam-decoder.onnx']) expect((await request.get(file)).status(), file).toBe(200);
+  for (const file of ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'brand/doodles/frog.webp', 'models/holds-detect.onnx', 'models/sam-encoder.onnx', 'models/sam-decoder.onnx']) expect((await request.get(file)).status(), file).toBe(200);
   expect(missing).toEqual([]);
 });
 
@@ -119,4 +119,22 @@ test('a new version takes over by itself the next time the site is opened', asyn
 test('the file that proves to Google whose site this is stays put', async ({ request }) => {
   const file = await request.get('googlef1db980cabeb08b3.html');
   expect((await file.text()).trim()).toBe('google-site-verification: googlef1db980cabeb08b3.html');
+});
+
+test('the logo is black on white, at the top of the site and in the icons', async ({ page }) => {
+  await page.goto('./');
+  const logo = page.getByRole('img', { name: 'Backspace spray wall' });
+  await expect(logo).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  const colours = await page.evaluate(async (files) => Promise.all(files.map(async (file) => {
+    const img = new Image();
+    img.src = file;
+    await img.decode();
+    const c = new OffscreenCanvas(64, 64).getContext('2d')!;
+    c.drawImage(img, 0, 0, 64, 64);
+    const d = c.getImageData(0, 0, 64, 64).data;
+    let dark = 0, coloured = 0;
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 200 && d[i] < 128) dark++; if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 12) coloured++; }
+    return { file, edge: d[4 * (32 * 64 + 2)], hasInk: dark > 20, coloured };
+  })), ['tab-icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']);
+  for (const c of colours) expect(c).toMatchObject({ edge: 255, hasInk: true, coloured: 0 });
 });
