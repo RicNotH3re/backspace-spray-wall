@@ -33,6 +33,7 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
+  build: { rollupOptions: { input: ['index.html', 'privacy.html'] } },
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['@electric-sql/pglite', 'onnxruntime-web'] },
   test: { include: ['src/**/*.test.ts', 'tests/**/*.test.ts'], env: { TZ: 'Asia/Kuala_Lumpur' } },

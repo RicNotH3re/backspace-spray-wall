@@ -71,3 +71,22 @@ test('the hand font, doodles and home screen files are all there', async ({ page
   for (const file of ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'brand/doodles/frog.webp', 'models/holds-detect.onnx', 'models/sam-encoder.onnx', 'models/sam-decoder.onnx']) expect((await request.get(file)).status(), file).toBe(200);
   expect(missing).toEqual([]);
 });
+
+test('the privacy page opens from the climbs and from joining, with or without the kept files', async ({ page }) => {
+  await openKept(page);
+  await page.getByRole('link', { name: 'Privacy' }).click();
+  await expect(page).toHaveURL('http://localhost:5300/site/privacy.html');
+  await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible();
+  for (const said of ['Google gives this site your name, email address and profile photo', 'Nobody using the site can see them', 'Ask at the gym']) await expect(page.getByText(said)).toBeVisible();
+  await page.getByRole('link', { name: 'Back to climbs' }).click();
+  await expect(page.getByRole('link', { name: /Built Different/ })).toBeVisible();
+  await page.goto('./#/join');
+  await page.getByRole('link', { name: 'What happens to your details' }).click();
+  await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible();
+});
+
+test('the privacy page can be read without running any code', async ({ request }) => {
+  const page = await request.get('privacy.html');
+  expect(page.status()).toBe(200);
+  expect(await page.text()).toContain('Google gives this site your name, email address and profile photo');
+});

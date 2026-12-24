@@ -30,7 +30,11 @@ For Backspace, step 1 is done except for point 7, and the settings file already 
 5. Under **Authorized redirect URIs**, add the Callback URL from Supabase. Click **Create**.
 6. Copy the **Client ID** and **Client secret** into the Supabase tab. Turn the provider on and click **Save**.
 7. Still in Supabase's list of providers, open **Email**, turn it off, and save. The site only uses Google.
-8. Back in Google, open [Audience](https://console.cloud.google.com/auth/audience) and click **Publish app**. Without this, only people you add by hand can sign in.
+8. Back in Google, open [Branding](https://console.cloud.google.com/auth/branding). With your GitHub name in lower case, fill in these and save. Leave the logo out: adding one means a review by Google.
+   - Application home page: `https://YOUR-GITHUB-NAME.github.io/backspace-spray-wall/`
+   - Application privacy policy link: `https://YOUR-GITHUB-NAME.github.io/backspace-spray-wall/privacy.html`
+   - Authorized domains: `YOUR-GITHUB-NAME.github.io`
+9. Open [Audience](https://console.cloud.google.com/auth/audience) and click **Publish app**. Without this, only people you add by hand can sign in.
 
 ## 3. Tell Supabase where the site lives
 

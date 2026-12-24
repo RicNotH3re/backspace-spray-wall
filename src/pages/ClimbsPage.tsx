@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useApp, useWall } from '../data/app.tsx';
 import type { WallData } from '../data/api.ts';
@@ -38,9 +38,13 @@ function Climbs({ data }: { data: WallData }) {
   const show = SHOWS.find(([id]) => id === params.get('show'))?.[0] ?? 'all';
   const from = number('from', 0);
   const to = number('to', MAX_GRADE);
+  // The address bar catches up a moment after a tap, so a second quick tap builds on this instead.
+  const latest = useRef<Filter>({ show, from, to });
+  useEffect(() => { latest.current = { show, from, to }; }, [show, from, to]);
   const change = (next: Partial<Filter>) => {
-    const all = { show, from, to, ...next };
+    const all = { ...latest.current, ...next };
     if (all.from > all.to) { if ('from' in next) all.to = all.from; else all.from = all.to; }
+    latest.current = all;
     const out: Record<string, string> = {};
     if (all.show !== 'all') out.show = all.show;
     if (all.from !== 0) out.from = String(all.from);
@@ -78,7 +82,7 @@ export function ClimbsPage() {
       {data && <Climbs data={data} />}
       {!data && loading && <p className="empty">Loading the wall</p>}
       {!data && !loading && !error && <p className="empty">No wall is up yet.</p>}
-      <p className="foot-links"><Link to="/walls">Old walls</Link></p>
+      <p className="foot-links"><Link to="/walls">Old walls</Link><a href="./privacy.html">Privacy</a></p>
       <Nav star={!!data} />
     </main>
   );

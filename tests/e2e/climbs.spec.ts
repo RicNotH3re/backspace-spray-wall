@@ -25,6 +25,20 @@ test('filters by sent and by grade, and Back keeps the filter', async ({ page })
   await expect(page.locator('.climb-row')).toHaveCount(1);
 });
 
+test('two filters changed at once are both kept', async ({ page }) => {
+  await open(page, '/', 'wei');
+  await expect(page.locator('.climb-row')).toHaveCount(4);
+  await page.evaluate(() => {
+    [...document.querySelectorAll<HTMLButtonElement>('.tabs button')].find((b) => b.textContent === 'Sent')!.click();
+    const to = document.querySelector<HTMLSelectElement>('select[aria-label="To"]')!;
+    to.value = '9';
+    to.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.getByLabel('To', { exact: true })).toHaveValue('9');
+  await expect(page.getByRole('button', { name: 'Sent', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.climb-row')).toHaveCount(1);
+});
+
 test('nothing that matches says so', async ({ page }) => {
   await open(page);
   await page.getByLabel('From').selectOption('V17');

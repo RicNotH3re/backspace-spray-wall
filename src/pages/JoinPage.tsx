@@ -49,7 +49,7 @@ export function JoinPage() {
           <p>You can look around without an account. To set climbs and log sends, sign in and type the gym code once.</p>
           <Problem>{problem}</Problem>
           <button className="big" onClick={signIn}>Sign in with Google</button>
-          <p className="quiet">Only the name and doodle you pick are shown. Your Google name, photo and email stay hidden.</p>
+          <p className="quiet">Only the name and doodle you pick are shown. Your Google name, photo and email stay hidden from everyone but the gym's owner. <a href="./privacy.html">What happens to your details</a></p>
         </>
       ) : (
         <form onSubmit={join} className="stack">
