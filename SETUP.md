@@ -2,7 +2,7 @@
 
 You do this once. It needs a Google account and this GitHub repository. Everything here is free.
 
-Keep a note open as you go. You will collect two things for step 4: the **Project URL** and the **Publishable key**.
+For Backspace, step 1 is done except for point 7, and the settings file already points at the right project.
 
 ## 1. Make the database
 
@@ -18,8 +18,8 @@ Keep a note open as you go. You will collect two things for step 4: the **Projec
    update gym set owner_email = 'you@gmail.com', code = 'YOURCODE' where only_row;
    ```
 
-8. Open **Project Settings**, then **API Keys**. Copy the **Publishable key**. It starts with `sb_publishable_`. Never copy a secret key anywhere.
-9. Open **Project Settings**, then **Data API**. Copy the **Project URL**. It ends in `.supabase.co`.
+8. Open **Project Settings**, then **API Keys**. Copy the **Publishable key**, which starts with `sb_publishable_`, into [`.env.production`](.env.production). Never copy a secret key anywhere.
+9. Open **Project Settings**, then **Data API**. Copy the **Project URL**, which ends in `.supabase.co`, into the same file.
 
 ## 2. Turn on Google sign-in
 
@@ -42,12 +42,9 @@ Keep a note open as you go. You will collect two things for step 4: the **Projec
 
 GitHub hosts sites for free only from public repositories. Making this one public shows the code, the brand images and the handwriting font. It does not show accounts, climbs or sends.
 
-1. On this repository, open **Settings**, then **Secrets and variables**, then **Actions**, then the **Variables** tab. Add two variables:
-   - `VITE_SUPABASE_URL`: your Project URL
-   - `VITE_SUPABASE_KEY`: your Publishable key
-2. Open **Settings**, then **General**. At the very bottom, change the visibility to **Public**.
-3. Open **Settings**, then **Pages**. Under **Source**, choose **GitHub Actions**.
-4. Open the **Actions** tab, choose **Test and publish**, and click **Run workflow**. When both steps have a green tick, the site is up.
+1. On this repository, open **Settings**, then **General**. At the very bottom, change the visibility to **Public**.
+2. Open **Settings**, then **Pages**. Under **Source**, choose **GitHub Actions**.
+3. Open the **Actions** tab, choose **Test and publish**, and click **Run workflow**. When both steps have a green tick, the site is up.
 
 ## 5. Put the wall up
 

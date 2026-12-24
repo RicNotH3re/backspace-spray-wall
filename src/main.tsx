@@ -10,7 +10,7 @@ import { Api, type Backend } from './data/api.ts';
 async function backend(): Promise<Backend> {
   if (import.meta.env.MODE === 'demo') return (await import('./demo/site.ts')).openSiteDemo();
   const { VITE_SUPABASE_URL: url, VITE_SUPABASE_KEY: key } = import.meta.env;
-  if (!url || !key) throw new Error('Set VITE_SUPABASE_URL and VITE_SUPABASE_KEY. See SETUP.md.');
+  if (!url || !key) throw new Error('Set VITE_SUPABASE_URL and VITE_SUPABASE_KEY in .env.production. See SETUP.md.');
   return (await import('./data/supabase.ts')).openSupabase(url, key);
 }
 

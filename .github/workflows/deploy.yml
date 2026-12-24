@@ -23,8 +23,8 @@ jobs:
       - run: npm run e2e
       - run: npm run e2e:built
   publish:
-    # Only once the site is set up and the repository is public. See SETUP.md, step 4.
-    if: vars.VITE_SUPABASE_URL != '' && !github.event.repository.private
+    # Only from a public repository, so a push can't put the site online before its owner does. See SETUP.md, step 4.
+    if: ${{ !github.event.repository.private }}
     needs: test
     runs-on: ubuntu-latest
     permissions:
@@ -39,9 +39,6 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
-        env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
       - id: pages
