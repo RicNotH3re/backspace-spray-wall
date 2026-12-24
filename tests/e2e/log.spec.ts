@@ -2,9 +2,10 @@ import { ask, expect, open, test } from './help.ts';
 
 const climb = async (page: any, who: any, name: RegExp) => { await open(page, '/', who); await page.getByRole('link', { name }).click(); };
 
-test('the picture is labelled at start and top, never at feet', async ({ page }) => {
+test('there are no words on the picture: the colours say it, and the key under it explains them', async ({ page }) => {
   await climb(page, null, /Slow Burn/);
-  await expect(page.locator('.pill')).toHaveText(['Start', 'Top']);
+  await expect(page.locator('.ring-start[d^="M"]')).toHaveCount(1);
+  await expect(page.locator('.wall-view')).toHaveText('');
   await expect(page.locator('.key')).toHaveText(/Start.*Hands and feet.*Feet only.*Top/);
 });
 

@@ -115,3 +115,8 @@ test('a new version takes over by itself the next time the site is opened', asyn
   await expect(page.locator('meta[name="newer"]')).toBeAttached({ timeout: 10_000 });
   await expect(page.getByRole('link', { name: /Built Different/ })).toBeVisible();
 });
+
+test('the file that proves to Google whose site this is stays put', async ({ request }) => {
+  const file = await request.get('googlef1db980cabeb08b3.html');
+  expect((await file.text()).trim()).toBe('google-site-verification: googlef1db980cabeb08b3.html');
+});

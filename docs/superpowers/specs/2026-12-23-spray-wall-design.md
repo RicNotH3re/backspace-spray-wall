@@ -46,13 +46,15 @@ It has failed if it is hard to read, slow in the gym, or needs you to pay to kee
 
 ## How holds are marked
 
-| Colour | Means | Label on the photo |
-|---|---|---|
-| Green | Start, 1 or 2 holds | Start |
-| Blue | Hands and feet | none |
-| Purple | Feet only | none |
-| Red | Top, 1 or 2 holds | Top |
+| Colour | Means |
+|---|---|
+| Green | Start, 1 or 2 holds |
+| Blue | Hands and feet |
+| Purple | Feet only |
+| Red | Top, 1 or 2 holds |
 
+- There are no words on the photo, so nothing covers a hold.
+- The ring goes around the hold, never over it.
 - Each colour has a thin black edge so it shows up on red, yellow and purple holds.
 - The exact shades passed a colour-blindness check: green `#2fd048`, blue `#2a7dff`, purple `#dc8cff`, red `#ff3b3b`.
 - The key sits under the photo, not on it.

@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => ({
         clientsClaim: true,
         // Climbers never need the hold finder, so it is left out of what every phone downloads.
         globPatterns: ['**/*.{html,js,css,svg,webp,woff2}', 'icon-192.png'],
-        globIgnores: ['**/ort*', '**/worker*', 'models/**'],
+        globIgnores: ['**/ort*', '**/worker*', 'models/**', 'google*.html'],
         navigateFallback: 'index.html',
         runtimeCaching: [{
           // A wall photo never changes once it is up.

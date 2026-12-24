@@ -97,9 +97,6 @@ h2 { font-size: 15px; font-weight: 600; }
 .ring { stroke-width: calc(var(--k) * 3.4px); }
 .ring-start { stroke: var(--start); } .ring-hand { stroke: var(--hand); } .ring-foot { stroke: var(--foot); } .ring-top { stroke: var(--top); }
 .drawing { stroke: var(--light); stroke-width: calc(var(--k) * 2.5px); }
-/* Sits on the side of its hold that --dx and --dy say, always the same size and distance on screen. */
-.pill { position: absolute; transform: translate(calc(-50% + var(--dx) * 50%), calc(-50% + var(--dy) * 50%)) scale(var(--k)) translate(calc(var(--dx) * 5px), calc(var(--dy) * 5px)); transform-origin: calc(50% - var(--dx) * 50%) calc(50% - var(--dy) * 50%); padding: 0 6px; border-radius: 6px; font-size: 11px; line-height: 17px; font-weight: 600; white-space: nowrap; pointer-events: none; }
-.pill-start { background: #1c7c2a; } .pill-top { background: #d32626; }
 .toast { position: absolute; left: 12px; right: 12px; bottom: 32px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 2px 18px; border-radius: var(--round); background: #000; font-size: 15px; }
 .toast .plain { color: var(--light); }
 

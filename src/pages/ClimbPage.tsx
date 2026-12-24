@@ -49,7 +49,7 @@ function ClimbView({ data, climb, reload }: { data: WallData; climb: Climb; relo
   return (
     <main className="split">
       <div className="split-wall">
-        <WallView wall={data.wall} holds={holds} roles={roles} fit={fit} room={{ top: 60, bottom: 26 }} labels label={`${climb.name} on the wall`} />
+        <WallView wall={data.wall} holds={holds} roles={roles} fit={fit} room={{ top: 60, bottom: 26 }} label={`${climb.name} on the wall`} />
         <div className="over-wall">
           <BackLink to={live ? '/' : `/wall/${data.wall.id}`} />
           <button className="chip" onClick={share}>Share</button>

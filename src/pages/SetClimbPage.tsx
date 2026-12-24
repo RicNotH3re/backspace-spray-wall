@@ -218,7 +218,7 @@ function Setter({ data, climb }: { data: WallData; climb?: Climb }) {
     <main className="split">
       <div className="split-wall">
         <WallView
-          wall={data.wall} holds={data.holds} roles={draft.roles} fit={fit} showAll labels label="The wall. Tap a hold to add it to your climb."
+          wall={data.wall} holds={data.holds} roles={draft.roles} fit={fit} showAll label="The wall. Tap a hold to add it to your climb."
           drawing={drawing && !drawn} drawn={drawn} onDrawn={(p) => { setDrawn(p); setNote(p ? null : 'That outline is too small. Draw around the whole hold.'); }}
           onTap={(hold, at) => { if (drawing) return; if (hold) pick(hold.id); else { setMissed(at); setNote(null); } }}
         />
