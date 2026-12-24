@@ -82,6 +82,7 @@ export function ClimbsPage() {
       {data && <Climbs data={data} />}
       {!data && loading && <p className="empty">Loading the wall</p>}
       {!data && !loading && !error && <p className="empty">No wall is up yet.</p>}
+      <p className="quiet about">Look at, set and log climbs on the Backspace spray wall. Anyone can look. Climbers at the gym sign in with Google to set climbs and log sends.</p>
       <p className="foot-links"><Link to="/walls">Old walls</Link><a href="./privacy.html">Privacy</a></p>
       <Nav star={!!data} />
     </main>

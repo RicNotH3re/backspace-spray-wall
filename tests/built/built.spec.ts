@@ -90,3 +90,19 @@ test('the privacy page can be read without running any code', async ({ request }
   expect(page.status()).toBe(200);
   expect(await page.text()).toContain('Google gives this site your name, email address and profile photo');
 });
+
+test('the front page says what the site is and links to privacy, even before any code runs', async ({ page, request }) => {
+  const html = await (await request.get('./')).text();
+  for (const said of ['alt="Backspace spray wall"', 'Look at, set and log climbs on the Backspace spray wall.', 'href="./privacy.html"']) expect(html).toContain(said);
+  expect(html.match(/src="([^"]*logo.svg)"/)![1]).toBe('./brand/logo.svg');
+  await page.goto('./');
+  await expect(page.getByRole('link', { name: /Built Different/ })).toBeVisible();
+  await expect(page.getByText('Look at, set and log climbs on the Backspace spray wall.')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Privacy' })).toHaveCount(1);
+});
+
+test('the privacy page says whose it is and covers what Google asks for', async ({ page }) => {
+  await page.goto('./privacy.html');
+  await expect(page.getByRole('heading', { name: 'Privacy policy' })).toBeVisible();
+  for (const said of ['Backspace spray wall', 'How Google details are used', 'Where it is kept', 'Changing or deleting it']) await expect(page.getByText(said).first()).toBeVisible();
+});
