@@ -121,10 +121,11 @@ test('the file that proves to Google whose site this is stays put', async ({ req
   expect((await file.text()).trim()).toBe('google-site-verification: googlef1db980cabeb08b3.html');
 });
 
-test('the logo is black on white, at the top of the site and in the icons', async ({ page }) => {
+test('the logo is white on the black page, and black on white in the icons', async ({ page }) => {
   await page.goto('./');
   const logo = page.getByRole('img', { name: 'Backspace spray wall' });
-  await expect(logo).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(logo).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  expect(await (await page.request.get('brand/logo.svg')).text()).toContain('<path fill="#fff"');
   const colours = await page.evaluate(async (files) => Promise.all(files.map(async (file) => {
     const img = new Image();
     img.src = file;

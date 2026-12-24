@@ -37,7 +37,7 @@ h2 { font-size: 15px; font-weight: 600; }
 .big-doodle { width: min(62vw, 280px); }
 
 .bar { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
-.logo { display: block; width: 172px; height: auto; padding: 9px 13px; background: #fff; border-radius: 14px; }
+.logo { display: block; width: 156px; height: auto; }
 .face { display: flex; align-items: center; justify-content: center; min-width: 48px; height: 48px; font-weight: 600; }
 .doodle { height: 46px; width: auto; }
 
