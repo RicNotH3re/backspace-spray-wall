@@ -107,3 +107,18 @@ test('the bottom bar stands apart from the page, and a line marks where you are'
   await expect(page.getByRole('heading', { name: 'jas' })).toBeVisible();
   expect(await look()).toMatchObject({ climbs: false, me: true });
 });
+
+test('sorts by grade both ways, and Back keeps it', async ({ page }) => {
+  await open(page);
+  const grades = async () => (await page.locator('.climb-row .grade').allInnerTexts()).map((g) => Number(g.slice(1)));
+  await expect(page.locator('.climb-row')).toHaveCount(4);
+  await page.getByLabel('Sort').selectOption('Easiest first');
+  await expect.poll(grades).toEqual([0, 2, 4, 7]);
+  await page.getByLabel('Sort').selectOption('Hardest first');
+  await expect.poll(grades).toEqual([7, 4, 2, 0]);
+  await page.locator('.climb-row').first().click();
+  await expect(page.locator('.wall-view')).toBeVisible();
+  await page.goBack();
+  await expect.poll(grades).toEqual([7, 4, 2, 0]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

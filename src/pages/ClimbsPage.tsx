@@ -11,6 +11,7 @@ import { ClimbPicture } from '../wall/ClimbPicture.tsx';
 
 const GRADES = Array.from({ length: MAX_GRADE + 1 }, (_, g) => g);
 const SHOWS: [Filter['show'], string][] = [['all', 'All'], ['unsent', 'Not sent'], ['sent', 'Sent']];
+const SORTS: [Filter['sort'], string][] = [['new', 'Newest first'], ['easy', 'Easiest first'], ['hard', 'Hardest first']];
 const plural = (n: number, one: string) => (n === 0 ? `no ${one}s yet` : `${n} ${one}${n === 1 ? '' : 's'}`);
 
 const Row = memo(function Row({ climb, data, me }: { climb: Climb; data: WallData; me: string | null }) {
@@ -38,9 +39,10 @@ function Climbs({ data }: { data: WallData }) {
   const show = SHOWS.find(([id]) => id === params.get('show'))?.[0] ?? 'all';
   const from = number('from', 0);
   const to = number('to', MAX_GRADE);
+  const sort = SORTS.find(([id]) => id === params.get('sort'))?.[0] ?? 'new';
   // The address bar catches up a moment after a tap, so a second quick tap builds on this instead.
-  const latest = useRef<Filter>({ show, from, to });
-  useEffect(() => { latest.current = { show, from, to }; }, [show, from, to]);
+  const latest = useRef<Filter>({ show, from, to, sort });
+  useEffect(() => { latest.current = { show, from, to, sort }; }, [show, from, to, sort]);
   const change = (next: Partial<Filter>) => {
     const all = { ...latest.current, ...next };
     if (all.from > all.to) { if ('from' in next) all.to = all.from; else all.from = all.to; }
@@ -49,9 +51,10 @@ function Climbs({ data }: { data: WallData }) {
     if (all.show !== 'all') out.show = all.show;
     if (all.from !== 0) out.from = String(all.from);
     if (all.to !== MAX_GRADE) out.to = String(all.to);
+    if (all.sort !== 'new') out.sort = all.sort;
     setParams(out, { replace: true });
   };
-  const climbs = filterClimbs(data, me, { show, from, to });
+  const climbs = filterClimbs(data, me, { show, from, to, sort });
   return (
     <>
       <div className="filters">
@@ -61,6 +64,7 @@ function Climbs({ data }: { data: WallData }) {
           <span>to</span>
           <select aria-label="To" value={to} onChange={(e) => change({ to: Number(e.target.value) })}>{GRADES.map((g) => <option key={g} value={g}>V{g}</option>)}</select>
         </div>
+        <label className="range is-sort">Sort<select value={sort} onChange={(e) => change({ sort: e.target.value as Filter['sort'] })}>{SORTS.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>
       </div>
       <div className="climbs">{climbs.map((c) => <Row key={c.id} climb={c} data={data} me={me} />)}</div>
       {data.climbs.length === 0 && <p className="empty">Nobody has set anything. Go on then.</p>}
