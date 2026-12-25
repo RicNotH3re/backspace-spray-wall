@@ -28,9 +28,9 @@ It has failed if it is hard to read, slow in the gym, or needs you to pay to kee
 | Edit or delete their own climbs | | Yes | Yes |
 | Edit or delete anyone's climbs | | | Yes |
 | Add, archive or delete walls, fix holds | | | Yes |
-| Change the gym code, remove a climber | | | Yes |
+| Block a climber | | | Yes |
 
-**Joining:** sign in with Google, type the gym code once, pick a name and a Backspace doodle. Only the name and doodle are shown. The Google name, photo and email stay hidden.
+**Joining:** sign in with Google, then pick a name and a Backspace doodle. Only the name and doodle are shown. The Google name, photo and email stay hidden.
 
 ## The screens
 
@@ -42,7 +42,7 @@ It has failed if it is hard to read, slow in the gym, or needs you to pay to kee
 
 **Me, and other climbers' profiles.** Doodle, name, sends, flashes, hardest grade, a chart of sends by grade, recent logs and climbs set. No leaderboard.
 
-**Wall settings (owner only).** Add a wall, fix holds, archive, the gym code, the QR code picture to print, and "Download backup".
+**Wall settings (owner only).** Add a wall, fix holds, archive, the QR code picture to print, and "Download backup".
 
 ## How holds are marked
 

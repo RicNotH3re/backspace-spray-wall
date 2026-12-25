@@ -22,11 +22,11 @@ export interface Demo extends Backend {
   signInAs(email: string): Promise<void>;
 }
 
-export async function openDemo(schemaSql: string, gym: { code: string; ownerEmail: string }, whoSignsIn = () => 'you@example.com'): Promise<Demo> {
+export async function openDemo(schemaSql: string, ownerEmail: string, whoSignsIn = () => 'you@example.com'): Promise<Demo> {
   const db = new PGlite();
   await db.exec(demoSetup);
   await db.exec(schemaSql);
-  await db.query('update gym set code = $1, owner_email = $2', [gym.code, gym.ownerEmail]);
+  await db.query('update gym set owner_email = $1', [ownerEmail]);
   let user: { id: string; email: string } | null = null;
   const listeners = new Set<() => void>();
   const photos = new Map<string, string>();

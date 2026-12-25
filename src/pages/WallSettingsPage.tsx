@@ -18,14 +18,13 @@ function WallSettings() {
   const navigate = useNavigate();
   const [walls, setWalls] = useState<WallSummary[] | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
-  const [code, setCode] = useState('');
   const [qr, setQr] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [doing, setDoing] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [w, m, c] = await Promise.all([api.listWalls(), api.climbers(), api.gymCode()]);
-    setWalls(w); setMembers(m); setCode(c);
+    const [w, m] = await Promise.all([api.listWalls(), api.climbers()]);
+    setWalls(w); setMembers(m);
   }, [api]);
   useEffect(() => { load().catch((e) => setProblem(messageOf(e))); }, [load]);
   const site = location.origin + location.pathname;
@@ -104,12 +103,6 @@ function WallSettings() {
         <p className="quiet">Make a backup before every reset. It holds every wall, climb and send. Loading it brings back the wall and its climbs, not the sends.</p>
       </section>
 
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); run('Saving the code', async () => { await api.setGymCode(code); setCode(await api.gymCode()); }); }}>
-        <label className="field">Gym code<input value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" /></label>
-        <button className="big is-line">Save code</button>
-        <p className="quiet">Climbers type this once to join. Changing it doesn’t put anyone out.</p>
-      </form>
-
       <section className="stack">
         <h2>QR code for the wall</h2>
         {qr && <img className="qr" src={qr} alt="QR code for this site" />}
@@ -118,6 +111,7 @@ function WallSettings() {
 
       <section>
         <h2>Climbers</h2>
+        <p className="quiet">Anyone who signs in with Google can join. Block someone to stop them setting climbs and logging.</p>
         {members.map((m) => (
           <div className="member" key={m.id}>
             <Doodle id={m.doodle} />

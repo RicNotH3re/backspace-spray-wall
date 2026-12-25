@@ -84,10 +84,7 @@ export class Api {
   signIn = () => this.backend.signIn().catch((e) => { throw readable(e); });
   signOut = () => this.backend.signOut().catch((e) => { throw readable(e); });
 
-  async join(code: string, name: string, doodle: string): Promise<void> {
-    const refused = await this.call<string | null>('join_gym', { code, name, doodle });
-    if (refused) throw new ApiError(refused);
-  }
+  join = (name: string, doodle: string) => this.call<void>('join_gym', { name, doodle });
   updateProfile = (name: string, doodle: string) => this.call<void>('update_profile', { name, doodle });
 
   async loadWall(id: string | 'live'): Promise<WallData | null> {
@@ -137,8 +134,6 @@ export class Api {
     // The wall is gone either way; a photo left behind only takes up space.
     await this.backend.removePhotos([`${id}/photo.jpg`, `${id}/thumb.jpg`]).catch(() => {});
   }
-  gymCode = () => this.call<string>('get_gym_code');
-  setGymCode = (code: string) => this.call<void>('set_gym_code', { p_code: code });
   climbers = () => this.call<Member[]>('climbers_json');
   setBlocked = (id: string, blocked: boolean) => this.call<void>('set_blocked', { p_climber: id, p_blocked: blocked });
   async backup(): Promise<Backup> {

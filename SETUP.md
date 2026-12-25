@@ -11,11 +11,11 @@ For Backspace, step 1 is done except for point 7, and the settings file already 
 3. Pick the region closest to the gym and leave the other options as they are. Click **Create new project** and wait until it is ready.
 4. In the left menu, open **SQL Editor**.
 5. Open [`supabase/migrations/001_schema.sql`](supabase/migrations/001_schema.sql) here on GitHub, press the copy button, paste it into the editor, and click **Run**. If it shows a warning first, confirm that you want to run it: the file turns on its own protection at the end. It should say "Success. No rows returned".
-6. Do the same with [`supabase/migrations/002_storage.sql`](supabase/migrations/002_storage.sql).
-7. Clear the editor, paste this, change both values, and click **Run**. The email must be the Google account you will sign in with. That account becomes the owner.
+6. Do the same with [`supabase/migrations/002_storage.sql`](supabase/migrations/002_storage.sql), then [`supabase/migrations/003_open_joining.sql`](supabase/migrations/003_open_joining.sql).
+7. Clear the editor, paste this, change the email, and click **Run**. The email must be the Google account you will sign in with. That account becomes the owner.
 
    ```sql
-   update gym set owner_email = 'you@gmail.com', code = 'YOURCODE' where only_row;
+   update gym set owner_email = 'you@gmail.com' where only_row;
    ```
 
 8. Open **Project Settings**, then **API Keys**. Copy the **Publishable key**, which starts with `sb_publishable_`, into [`.env.production`](.env.production). Never copy a secret key anywhere.
@@ -52,7 +52,7 @@ GitHub hosts sites for free only from public repositories. Making this one publi
 
 ## 5. Put the wall up
 
-1. Open your site and tap **Join**. Sign in with the Google account from step 1. Leave the gym code empty, and pick a name and a doodle.
+1. Open your site and tap **Join**. Sign in with the Google account from step 1. Pick a name and a doodle.
 2. Tap **Me**, then **Wall settings**.
 3. Tap **Load a wall file** and choose your wall file, if you have one. Otherwise tap **Add a new wall**, on a computer if you can.
 4. Check the holds, then tap **Put this wall up**.

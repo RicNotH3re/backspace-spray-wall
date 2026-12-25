@@ -5,12 +5,9 @@ test('a visitor who taps Sent it joins and comes back to that climb', async ({ p
   await page.getByRole('link', { name: /Rail Fail/ }).click();
   await page.getByRole('button', { name: 'Sent it' }).click();
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
-  await page.getByLabel('Gym code').fill('nope');
+  await expect(page.getByLabel('Gym code')).toHaveCount(0);
   await page.getByLabel('Your name').fill('  Mei  Lin ');
   await page.getByRole('radio', { name: 'frog' }).check({ force: true });
-  await page.getByRole('button', { name: 'Join' }).click();
-  await expect(page.getByRole('alert')).toHaveText('That code is not right. Ask at the gym.');
-  await page.getByLabel('Gym code').fill('crimp');
   await page.getByRole('button', { name: 'Join' }).click();
   await expect(page.getByRole('heading', { name: 'Rail Fail' })).toBeVisible();
   await page.getByRole('link', { name: 'Back' }).click();
@@ -20,7 +17,6 @@ test('a visitor who taps Sent it joins and comes back to that climb', async ({ p
 
 test('joining needs a name', async ({ page }) => {
   await open(page, '/join', 'new');
-  await page.getByLabel('Gym code').fill('CRIMP');
   await page.getByRole('button', { name: 'Join' }).click();
   await expect(page.getByRole('alert')).toHaveText('Add a name first.');
 });

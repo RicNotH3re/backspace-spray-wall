@@ -113,13 +113,10 @@ test('a wall file that only half loads leaves nothing behind', async ({ page }) 
   await expect(page.getByText('Not finished')).toHaveCount(0);
 });
 
-test('gym code, QR code and blocking', async ({ page }) => {
+test('QR code and blocking', async ({ page }) => {
   await open(page, '/settings', 'owner');
-  await expect(page.getByLabel('Gym code')).toHaveValue('CRIMP');
-  await page.getByLabel('Gym code').fill('sloper');
-  await page.getByRole('button', { name: 'Save code' }).click();
-  await expect(page.getByLabel('Gym code')).toHaveValue('SLOPER');
   await expect(page.getByRole('img', { name: 'QR code for this site' })).toHaveAttribute('src', /^data:image\/png/);
+  await expect(page.getByText(/gym code/i)).toHaveCount(0);
   const jas = page.locator('.member', { hasText: 'jas' });
   await jas.getByRole('button', { name: 'Block' }).click();
   await expect(jas.getByRole('button', { name: 'Unblock' })).toBeVisible();

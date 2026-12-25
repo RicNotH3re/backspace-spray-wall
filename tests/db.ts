@@ -6,10 +6,10 @@ import { demoSetup } from '../src/data/demo.ts';
 export async function openDb() {
   const db = new PGlite();
   await db.exec(demoSetup);
-  await db.exec(readFileSync(new URL('../supabase/migrations/001_schema.sql', import.meta.url), 'utf8'));
+  for (const file of ['001_schema', '003_open_joining']) await db.exec(readFileSync(new URL(`../supabase/migrations/${file}.sql`, import.meta.url), 'utf8'));
   const reset = () => db.exec(`
-    truncate auth.users, public.code_tries, public.profiles, public.walls, public.holds, public.climbs, public.climb_holds, public.logs, public.votes;
-    update public.gym set code = 'CRIMP', owner_email = 'owner@example.com';
+    truncate auth.users, public.profiles, public.walls, public.holds, public.climbs, public.climb_holds, public.logs, public.votes;
+    update public.gym set owner_email = 'owner@example.com';
   `);
 
   /** Runs one statement as somebody, the way the website would. */

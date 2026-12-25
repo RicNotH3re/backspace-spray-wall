@@ -1,4 +1,5 @@
 import schema from '../../supabase/migrations/001_schema.sql?raw';
+import openJoining from '../../supabase/migrations/003_open_joining.sql?raw';
 import { Api, ApiError } from '../data/api.ts';
 import { openDemo, type Demo } from '../data/demo.ts';
 import { today } from '../lib/climbing.ts';
@@ -30,12 +31,12 @@ async function picture(scale: number): Promise<Blob> {
 }
 
 export async function openSiteDemo(): Promise<Demo> {
-  const demo = await openDemo(schema, { code: 'CRIMP', ownerEmail: 'owner@example.com' }, () => 'new@example.com');
+  const demo = await openDemo(schema + openJoining, 'owner@example.com', () => 'new@example.com');
   const api = new Api(demo);
   const [photo, thumb] = await Promise.all([picture(1), picture(0.4)]);
   const as = async (who: string) => { await demo.signInAs(`${who}@example.com`); };
   const people: [string, string, string][] = [['owner', 'Sam', 'lurker'], ['jas', 'jas', 'frog'], ['wei', 'wei', 'star']];
-  for (const [who, name, doodle] of people) { await as(who); await api.join('CRIMP', name, doodle); }
+  for (const [who, name, doodle] of people) { await as(who); await api.join(name, doodle); }
 
   let ids: string[] = [];
   const newWall = async () => {

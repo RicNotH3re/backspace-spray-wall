@@ -31,33 +31,41 @@ beforeEach(async () => {
   jas = await person(2, 'jas@example.com');
   wei = await person(3, 'wei@example.com');
   stranger = await person(4, 'stranger@example.com');
-  await as(owner, `select join_gym('', 'Sam', 'frog')`);
-  await as(jas, `select join_gym('crimp ', 'jas', 'horns')`);
-  await as(wei, `select join_gym('CRIMP', 'wei', 'star')`);
+  await as(owner, `select join_gym('Sam', 'frog')`);
+  await as(jas, `select join_gym('jas', 'horns')`);
+  await as(wei, `select join_gym('wei', 'star')`);
   await makeWall(WALL, H);
   await as(owner, 'select publish_wall($1)', [WALL]);
 });
 
 describe('joining', () => {
-  test('the owner email joins without a code and becomes owner, nobody else does', async () => {
+  test('the owner email becomes owner, nobody else does', async () => {
     expect(await as(null, 'select name, is_owner from profiles order by is_owner desc, name')).toEqual([{ name: 'Sam', is_owner: true }, { name: 'jas', is_owner: false }, { name: 'wei', is_owner: false }]);
   });
-  test('a wrong code is refused', async () => {
-    await expect(as(stranger, `select join_gym('NOPE', 'x', 'frog')`)).resolves.toEqual([{ join_gym: 'That code is not right. Ask at the gym.' }]);
-    expect(await count(null, 'profiles')).toBe(3);
+  test('anyone signed in can join, as a climber and never as the owner', async () => {
+    await as(stranger, `select join_gym('mei', 'bat')`);
+    expect(await as(stranger, 'select my_profile() as me')).toEqual([{ me: { id: stranger.id, name: 'mei', doodle: 'bat', isOwner: false } }]);
   });
-  test('ten wrong tries lock the account out, even with the right code', async () => {
-    for (let i = 0; i < 10; i++) await as(stranger, `select join_gym('NOPE', 'x', 'frog')`);
-    expect(await as(stranger, `select join_gym('CRIMP', 'x', 'frog')`)).toEqual([{ join_gym: 'Too many tries. Wait an hour, then try again.' }]);
-    await db.exec(`update code_tries set at = at - interval '61 minutes'`);
-    expect(await as(stranger, `select join_gym('CRIMP', 'x', 'frog')`)).toEqual([{ join_gym: null }]);
+  test('joining again changes nothing, and does not let a blocked climber back in', async () => {
+    await as(owner, 'select set_blocked($1, true)', [jas.id]);
+    await as(jas, `select join_gym('new name', 'bat')`);
+    await expect(log(jas)).rejects.toThrow('This account is blocked. Ask at the gym.');
+    expect(await as(null, 'select name from profiles where id = $1', [jas.id])).toEqual([{ name: 'jas' }]);
+  });
+  test('a phone still on the old site, which sends a gym code, can join too', async () => {
+    await as(stranger, `select join_gym(code => 'whatever', name => 'mei', doodle => 'bat')`);
+    expect(await count(null, 'profiles')).toBe(4);
+  });
+  test('nothing about gym codes is left', async () => {
+    expect((await db.query(`select proname from pg_proc where proname like '%gym_code%'`)).rows).toEqual([]);
+    expect((await db.query(`select column_name from information_schema.columns where table_schema = 'public' and (table_name = 'code_tries' or column_name = 'code')`)).rows).toEqual([]);
   });
   test('nobody can make themselves owner or unblock themselves', async () => {
     await expect(as(jas, 'update profiles set is_owner = true where id = $1', [jas.id])).rejects.toThrow(/permission denied/);
     await expect(as(jas, 'select set_blocked($1, false)', [jas.id])).rejects.toThrow('Only the owner can do that.');
   });
   test('a visitor can’t join', async () => {
-    await expect(as(null, `select join_gym('CRIMP', 'x', 'frog')`)).rejects.toThrow(/permission denied/);
+    await expect(as(null, `select join_gym('x', 'frog')`)).rejects.toThrow(/permission denied/);
   });
   test('names are 1 to 40 characters', async () => {
     await expect(as(jas, `select update_profile('  ', 'frog')`)).rejects.toThrow('Add a name first.');
@@ -66,7 +74,7 @@ describe('joining', () => {
 });
 
 describe('what people can see', () => {
-  test('a visitor sees climbs that are up, not drafts, draft walls or the gym code', async () => {
+  test('a visitor sees climbs that are up, not drafts, draft walls or the owner’s email', async () => {
     await save(jas);
     await save(jas, { id: uuid(501), publish: false });
     await makeWall(WALL2, [uuid(401)]);
@@ -76,7 +84,6 @@ describe('what people can see', () => {
     expect(await count(null, 'holds')).toBe(6);
     await expect(count(null, 'gym')).rejects.toThrow(/permission denied/);
     await expect(count(jas, 'gym')).rejects.toThrow(/permission denied/);
-    await expect(as(jas, 'select get_gym_code()')).rejects.toThrow('Only the owner can do that.');
   });
   test('a draft is only seen by its setter', async () => {
     await save(jas, { publish: false });
@@ -222,7 +229,7 @@ describe('logging', () => {
 
 describe('walls', () => {
   test('are the owner’s alone', async () => {
-    for (const [sql, args] of [['select create_wall($1, $2, $2, 10, 10)', [uuid(7), 'x']], ['select publish_wall($1)', [WALL]], ['select archive_wall($1)', [WALL]], ['select delete_wall($1)', [WALL]], ['select save_holds($1, $2, $3)', [WALL, '[]', []]], ['select set_gym_code($1)', ['HELLO']]] as const) {
+    for (const [sql, args] of [['select create_wall($1, $2, $2, 10, 10)', [uuid(7), 'x']], ['select publish_wall($1)', [WALL]], ['select archive_wall($1)', [WALL]], ['select delete_wall($1)', [WALL]], ['select save_holds($1, $2, $3)', [WALL, '[]', []]]] as const) {
       await expect(as(jas, sql, [...args])).rejects.toThrow('Only the owner can do that.');
     }
   });
@@ -285,12 +292,6 @@ test('a blocked climber can look but not write', async () => {
   expect(await count(jas, 'climbs')).toBe(1);
   await expect(log(jas)).rejects.toThrow('This account is blocked. Ask at the gym.');
   await expect(as(owner, 'select set_blocked($1, true)', [owner.id])).rejects.toThrow('You can’t block yourself.');
-});
-
-test('the owner can change the gym code', async () => {
-  await as(owner, `select set_gym_code(' sloper ')`);
-  expect(await as(owner, 'select get_gym_code() as code')).toEqual([{ code: 'SLOPER' }]);
-  await expect(as(owner, `select set_gym_code('abc')`)).rejects.toThrow('Use at least 4 characters.');
 });
 
 describe('reading a wall in one go', () => {

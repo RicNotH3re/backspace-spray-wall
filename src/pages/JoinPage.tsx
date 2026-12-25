@@ -8,7 +8,6 @@ import { DoodlePicker } from '../ui/DoodlePicker.tsx';
 export function JoinPage() {
   const { api, session, refreshSession } = useApp();
   const navigate = useNavigate();
-  const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [doodle, setDoodle] = useState('frog');
   const [problem, setProblem] = useState<string | null>(null);
@@ -30,7 +29,7 @@ export function JoinPage() {
     setBusy(true);
     setProblem(null);
     try {
-      await api.join(code, cleanName(name), doodle);
+      await api.join(cleanName(name), doodle);
       const to = takeBack() ?? '/';
       await refreshSession();
       navigate(to, { replace: true });
@@ -46,7 +45,7 @@ export function JoinPage() {
       {!session ? (
         <>
           <h1 className="title hand">Who goes there</h1>
-          <p>You can look around without an account. To set climbs and log sends, sign in and type the gym code once.</p>
+          <p>You can look around without an account. To set climbs and log sends, sign in and pick a name.</p>
           <Problem>{problem}</Problem>
           <button className="big" onClick={signIn}>Sign in with Google</button>
           <p className="quiet">Only the name and doodle you pick are shown. Your Google name, photo and email stay hidden from everyone but the gym's owner. <a href="./privacy.html">What happens to your details</a></p>
@@ -54,7 +53,6 @@ export function JoinPage() {
       ) : (
         <form onSubmit={join} className="stack">
           <h1 className="title hand">Nearly in</h1>
-          <label className="field">Gym code<input value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" autoCorrect="off" /></label>
           <label className="field">Your name<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="nickname" /></label>
           <DoodlePicker value={doodle} onChange={setDoodle} />
           <Problem>{problem}</Problem>
