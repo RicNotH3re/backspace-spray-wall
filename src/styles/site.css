@@ -70,9 +70,11 @@ h2 { font-size: 15px; font-weight: 600; }
 .foot-links { display: flex; justify-content: center; gap: 28px; margin-top: 8px; }
 .foot-links a { min-height: 48px; display: flex; align-items: center; font-size: 15px; font-weight: 600; color: var(--light); }
 
-.nav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom) + 84px); padding: 0 34px env(safe-area-inset-bottom); background: #000; display: flex; justify-content: space-between; align-items: center; max-width: 520px; margin: 0 auto; }
-.nav > a:not(.star-button) { min-width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; font-weight: 500; color: var(--quiet); }
+.nav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom) + 84px); padding: 0 34px env(safe-area-inset-bottom); background: #1e1e1e; border-top: 1px solid #4a4a4a; border-radius: 26px 26px 0 0; display: flex; justify-content: space-between; align-items: center; max-width: 520px; margin: 0 auto; }
+.nav > a:not(.star-button) { position: relative; min-width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; font-weight: 500; color: #c4c4c4; }
 .nav > a.active { color: #fff; font-weight: 600; }
+/* The same mark as under All, Not sent and Sent. */
+.nav > a.active::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 26px; height: 4px; margin-left: -13px; border-radius: 2px; background: var(--light); }
 .star-button { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) - 6px); width: 190px; margin-left: -108px; display: block; pointer-events: none; }
 .star-button svg { display: block; width: 100%; fill: var(--star); }
 .star-button svg path { pointer-events: auto; }

@@ -92,3 +92,18 @@ test('the white outlines get thinner as the wall gets smaller on screen', async 
   await expect.poll(width).toBeGreaterThan(small * 1.3);
   expect(await width()).toBeLessThan(1.5);
 });
+
+test('the bottom bar stands apart from the page, and a line marks where you are', async ({ page }) => {
+  await open(page, '/', 'jas');
+  const look = () => page.evaluate(() => {
+    const nav = document.querySelector('.nav')!;
+    const line = (text: string) => { const a = [...nav.querySelectorAll('a')].find((x) => x.textContent === text)!; const s = getComputedStyle(a, '::after'); return s.content !== 'none' && parseFloat(s.height) >= 3; };
+    return { bar: getComputedStyle(nav).backgroundColor, page: getComputedStyle(document.body).backgroundColor, climbs: line('Climbs'), me: line('Me') };
+  });
+  const list = await look();
+  expect(list.bar).not.toBe(list.page);
+  expect(list).toMatchObject({ climbs: true, me: false });
+  await page.getByRole('link', { name: 'Me', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'jas' })).toBeVisible();
+  expect(await look()).toMatchObject({ climbs: false, me: true });
+});
